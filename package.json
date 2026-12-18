@@ -24,9 +24,11 @@
     "admin:rename": "node scripts/rename-admin.mjs",
     "ai:check": "node scripts/ai-check.mjs",
     "log:build": "node scripts/log-build.mjs",
-    "db:migrate": "node scripts/db-migrate.mjs"
+    "db:migrate": "node scripts/db-migrate.mjs",
+    "ai:smoke": "node scripts/ai-smoke.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.22.0",
     "@electric-sql/pglite": "^0.2.17",
     "@react-router/express": "^7.18.2",
     "@react-router/node": "^7.18.2",
@@ -45,6 +47,7 @@
     "leaflet": "^1.9.4",
     "morgan": "^1.10.0",
     "nodemailer": "^6.10.1",
+    "openai": "^7.77.0",
     "pdfkit": "^0.17.2",
     "postgres": "^3.4.9",
     "react": "^19.2.8",

@@ -536,3 +536,34 @@ export const siteSettings = pgTable('site_settings', {
   value: text('value').notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 })
+
+/* ------------------------------------------------------------------ Chip AI */
+
+/** One row per call to a paid AI provider. Written after every call, including
+ *  failed calls that were billed. Cost is in US cents; numeric keeps fractions
+ *  of a cent so small calls are not rounded away. */
+export const aiUsage = pgTable('ai_usage', {
+  id: serial('id').primaryKey(),
+  provider: varchar('provider', { length: 20 }).notNull(),
+  model: varchar('model', { length: 80 }).notNull(),
+  surface: varchar('surface', { length: 10 }).notNull(),
+  inputTokens: integer('input_tokens').notNull().default(0),
+  outputTokens: integer('output_tokens').notNull().default(0),
+  images: integer('images').notNull().default(0),
+  costCents: numeric('cost_cents', { precision: 12, scale: 4 }).notNull().default('0'),
+  userId: integer('user_id'),
+  conversationId: varchar('conversation_id', { length: 64 }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => ({
+  createdIdx: index('ai_usage_created_idx').on(t.createdAt),
+}))
+
+/** Single-row settings for Chip AI (id is always 1). */
+export const aiSettings = pgTable('ai_settings', {
+  id: integer('id').primaryKey().default(1),
+  monthlyLimitCents: integer('monthly_limit_cents').notNull().default(5000),
+  adminEnabled: boolean('admin_enabled').notNull().default(true),
+  customerEnabled: boolean('customer_enabled').notNull().default(false),
+  updatedBy: varchar('updated_by', { length: 254 }),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+})
