@@ -567,3 +567,33 @@ export const aiSettings = pgTable('ai_settings', {
   updatedBy: varchar('updated_by', { length: 254 }),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 })
+
+/* ------------------------------------------------------------------ pages */
+
+/** An editable page. Its content is in page_versions; `liveVersionId` is the one visitors see. */
+export const pages = pgTable('pages', {
+  id: serial('id').primaryKey(),
+  slug: varchar('slug', { length: 200 }).notNull().unique(),
+  title: varchar('title', { length: 200 }).notNull(),
+  status: varchar('status', { length: 12 }).notNull().default('draft'),
+  liveVersionId: integer('live_version_id'),
+  seoTitle: varchar('seo_title', { length: 200 }),
+  seoDescription: varchar('seo_description', { length: 400 }),
+  updatedBy: varchar('updated_by', { length: 254 }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+/** One saved version of a page's sections. Versions are never edited in place. */
+export const pageVersions = pgTable('page_versions', {
+  id: serial('id').primaryKey(),
+  pageId: integer('page_id').notNull().references(() => pages.id),
+  versionNo: integer('version_no').notNull(),
+  sections: jsonb('sections').notNull(),
+  note: varchar('note', { length: 300 }),
+  createdBy: varchar('created_by', { length: 254 }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  publishedAt: timestamp('published_at', { withTimezone: true }),
+}, (t) => ({
+  pageVersionUnique: uniqueIndex('page_versions_page_version_uq').on(t.pageId, t.versionNo),
+}))

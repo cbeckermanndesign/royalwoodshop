@@ -1,0 +1,205 @@
+/**
+ * The 8 approved section types for editable pages.
+ *
+ * A page is a list of sections. Each section is plain data: a `type` and the
+ * fields that type allows. Nothing here accepts HTML, CSS or code. Text is
+ * plain strings and paragraphs are separate array items, so the renderer
+ * decides the markup.
+ *
+ * Checks here are about shape and size only. Whether a product code exists or
+ * an image key is in the media library is checked when a page is published,
+ * not here, so this module stays free of database access.
+ */
+
+export const SECTION_TYPES = [
+  'hero',
+  'text',
+  'image_text',
+  'product_cards',
+  'cta',
+  'faq',
+  'spec_table',
+  'gallery',
+]
+
+export const MAX_SECTIONS_PER_PAGE = 30
+
+const LIMITS = {
+  heading: 120,
+  text: 300,
+  paragraph: 1200,
+  label: 60,
+  alt: 200,
+  cell: 200,
+  imageKey: 300,
+  productCode: 60,
+}
+
+/** Internal paths, or links to the site's own domain. Nothing else. */
+const OWN_DOMAIN = /^https:\/\/(www\.)?royalwoodshop\.com\//
+
+const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
+
+class Checker {
+  constructor() { this.errors = [] }
+  fail(path, message) { this.errors.push(`${path}: ${message}`) }
+
+  string(v, path, { max, min = 0, required = true } = {}) {
+    if (v === undefined || v === null || v === '') {
+      if (required && min > 0) this.fail(path, 'is required')
+      return
+    }
+    if (typeof v !== 'string') return this.fail(path, 'must be text')
+    const t = v.trim()
+    if (t.length < min) return this.fail(path, 'is required')
+    if (t.length > max) this.fail(path, `must be ${max} characters or fewer`)
+    if (/[<>]/.test(t)) this.fail(path, 'must not contain < or > (no HTML)')
+  }
+
+  href(v, path) {
+    if (typeof v !== 'string' || v.length === 0) return this.fail(path, 'must be a link')
+    if (v.length > 300) return this.fail(path, 'link is too long')
+    const internal = v.startsWith('/') && !v.startsWith('//')
+    if (!internal && !OWN_DOMAIN.test(v)) this.fail(path, 'must be a page on royalwoodshop.com or a path starting with /')
+  }
+
+  button(v, path, { required = true } = {}) {
+    if (v === undefined || v === null) {
+      if (required) this.fail(path, 'is required')
+      return
+    }
+    if (!isPlainObject(v)) return this.fail(path, 'must be an object with label and href')
+    this.string(v.label, `${path}.label`, { max: LIMITS.label, min: 1 })
+    this.href(v.href, `${path}.href`)
+  }
+
+  list(v, path, { min = 0, max, item }) {
+    if (!Array.isArray(v)) return this.fail(path, 'must be a list')
+    if (v.length < min) this.fail(path, `needs at least ${min} item${min === 1 ? '' : 's'}`)
+    if (v.length > max) this.fail(path, `can have at most ${max} items`)
+    v.forEach((x, i) => item(x, `${path}[${i}]`))
+  }
+
+  imageKey(v, path) {
+    this.string(v, path, { max: LIMITS.imageKey, min: 1 })
+    if (typeof v === 'string' && v.length && !/^\/?(uploads|assets|images)\//.test(v)) {
+      this.fail(path, 'must be an image from the media library')
+    }
+  }
+}
+
+const FIELDS = {
+  hero(s, c) {
+    c.string(s.heading, 'heading', { max: LIMITS.heading, min: 1 })
+    c.string(s.text, 'text', { max: LIMITS.text })
+    if (s.button !== undefined) c.button(s.button, 'button', { required: false })
+    if (s.imageKey !== undefined) c.imageKey(s.imageKey, 'imageKey')
+  },
+  text(s, c) {
+    c.string(s.heading, 'heading', { max: LIMITS.heading, required: false })
+    c.list(s.paragraphs, 'paragraphs', {
+      min: 1, max: 20,
+      item: (p, path) => c.string(p, path, { max: LIMITS.paragraph, min: 1 }),
+    })
+  },
+  image_text(s, c) {
+    c.string(s.heading, 'heading', { max: LIMITS.heading, required: false })
+    c.imageKey(s.imageKey, 'imageKey')
+    c.string(s.alt, 'alt', { max: LIMITS.alt, min: 1 })
+    if (s.imageSide !== undefined && !['left', 'right'].includes(s.imageSide)) c.fail('imageSide', 'must be left or right')
+    c.list(s.paragraphs, 'paragraphs', {
+      min: 1, max: 10,
+      item: (p, path) => c.string(p, path, { max: LIMITS.paragraph, min: 1 }),
+    })
+  },
+  product_cards(s, c) {
+    c.string(s.heading, 'heading', { max: LIMITS.heading, required: false })
+    c.list(s.productCodes, 'productCodes', {
+      min: 1, max: 12,
+      item: (p, path) => c.string(p, path, { max: LIMITS.productCode, min: 1 }),
+    })
+  },
+  cta(s, c) {
+    c.string(s.heading, 'heading', { max: LIMITS.heading, min: 1 })
+    c.string(s.text, 'text', { max: LIMITS.text, required: false })
+    c.button(s.button, 'button')
+  },
+  faq(s, c) {
+    c.string(s.heading, 'heading', { max: LIMITS.heading, required: false })
+    c.list(s.items, 'items', {
+      min: 1, max: 20,
+      item: (q, path) => {
+        if (!isPlainObject(q)) return c.fail(path, 'must be an object with question and answer')
+        c.string(q.question, `${path}.question`, { max: LIMITS.heading, min: 1 })
+        c.string(q.answer, `${path}.answer`, { max: LIMITS.paragraph, min: 1 })
+      },
+    })
+  },
+  spec_table(s, c) {
+    c.string(s.heading, 'heading', { max: LIMITS.heading, required: false })
+    c.list(s.columns, 'columns', {
+      min: 1, max: 6,
+      item: (h, path) => c.string(h, path, { max: LIMITS.cell, min: 1 }),
+    })
+    c.list(s.rows, 'rows', {
+      min: 1, max: 60,
+      item: (row, path) => {
+        if (!Array.isArray(row)) return c.fail(path, 'must be a list of cells')
+        if (Array.isArray(s.columns) && row.length !== s.columns.length) {
+          c.fail(path, `must have ${s.columns.length} cells, one per column`)
+        }
+        row.forEach((cell, i) => c.string(cell, `${path}[${i}]`, { max: LIMITS.cell, required: false }))
+      },
+    })
+  },
+  gallery(s, c) {
+    c.string(s.heading, 'heading', { max: LIMITS.heading, required: false })
+    c.list(s.images, 'images', {
+      min: 1, max: 12,
+      item: (img, path) => {
+        if (!isPlainObject(img)) return c.fail(path, 'must be an object with imageKey and alt')
+        c.imageKey(img.imageKey, `${path}.imageKey`)
+        c.string(img.alt, `${path}.alt`, { max: LIMITS.alt, min: 1 })
+      },
+    })
+  },
+}
+
+/** Checks one section. Returns a list of problems, empty when it is valid. */
+export function validateSection(section, path = 'section') {
+  const c = new Checker()
+  if (!isPlainObject(section)) { c.fail(path, 'must be an object'); return c.errors }
+  if (!SECTION_TYPES.includes(section.type)) {
+    c.fail(`${path}.type`, `must be one of: ${SECTION_TYPES.join(', ')}`)
+    return c.errors
+  }
+  const allowed = new Set(['type', ...fieldNamesFor(section.type)])
+  for (const key of Object.keys(section)) {
+    if (!allowed.has(key)) c.fail(`${path}.${key}`, 'is not a field of this section type')
+  }
+  FIELDS[section.type](section, c)
+  return c.errors.map((e) => (e.startsWith(path) ? e : `${path}.${e}`))
+}
+
+/** Checks a whole page's sections. Returns a list of problems, empty when valid. */
+export function validateSections(sections) {
+  if (!Array.isArray(sections)) return ['sections: must be a list']
+  if (sections.length === 0) return ['sections: a page needs at least one section']
+  if (sections.length > MAX_SECTIONS_PER_PAGE) {
+    return [`sections: at most ${MAX_SECTIONS_PER_PAGE} sections per page`]
+  }
+  return sections.flatMap((s, i) => validateSection(s, `sections[${i}]`))
+}
+
+/* Fields each type allows, besides `type`. Derived from the FIELDS checks above. */
+const FIELD_NAMES = {
+  hero: ['heading', 'text', 'button', 'imageKey'],
+  text: ['heading', 'paragraphs'],
+  image_text: ['heading', 'imageKey', 'alt', 'imageSide', 'paragraphs'],
+  product_cards: ['heading', 'productCodes'],
+  cta: ['heading', 'text', 'button'],
+  faq: ['heading', 'items'],
+  spec_table: ['heading', 'columns', 'rows'],
+  gallery: ['heading', 'images'],
+}
+function fieldNamesFor(type) { return FIELD_NAMES[type] ?? [] }
