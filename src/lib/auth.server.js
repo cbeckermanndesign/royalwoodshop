@@ -116,6 +116,13 @@ export async function requireUser(request) {
   return user
 }
 
+/** Signed-in admins only. Editors get a 403, shown by the route's error boundary. */
+export async function requireAdmin(request) {
+  const user = await requireUser(request)
+  if (user.role !== 'admin') throw new Response('Forbidden', { status: 403 })
+  return user
+}
+
 export async function logout(request) {
   const session = await sessionStorage().getSession(request.headers.get('Cookie'))
   return redirect('/admin/login', {

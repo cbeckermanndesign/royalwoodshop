@@ -29,6 +29,8 @@ export const ACTION_LABEL = {
   'ai.metadata': 'AI wrote the search listing',
   'ai.images': 'AI rendered images',
   'build.shipped': 'Feature built',
+  'chip.limit_changed': 'Chip monthly limit changed',
+  'chip.switch_changed': 'Chip switched on or off',
 }
 
 /** Actions whose label or raw name contains the typed text. */

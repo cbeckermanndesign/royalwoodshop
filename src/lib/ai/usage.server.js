@@ -88,3 +88,36 @@ export async function recordUsage({
     console.error('[ai] could not record usage:', e.message)
   }
 }
+
+/** This month's cost in cents, split by provider and surface. */
+export async function monthBreakdown() {
+  const db = await getDb()
+  const rows = await db
+    .select({ provider: aiUsage.provider, surface: aiUsage.surface, total: sum(aiUsage.costCents) })
+    .from(aiUsage)
+    .where(gte(aiUsage.createdAt, monthStart))
+    .groupBy(aiUsage.provider, aiUsage.surface)
+  return rows.map((r) => ({ provider: r.provider, surface: r.surface, cents: Number(r.total ?? 0) }))
+}
+
+/** Sets the monthly limit (whole cents, zero or more). Returns the previous value. */
+export async function setMonthlyLimitCents(cents, userEmail) {
+  const db = await getDb()
+  const before = await getSettings()
+  await db.update(aiSettings)
+    .set({ monthlyLimitCents: cents, updatedBy: userEmail, updatedAt: sql`now()` })
+    .where(eq(aiSettings.id, 1))
+  return before.monthlyLimitCents
+}
+
+/** Switches admin or customer Chip on or off. Returns the previous value. */
+export async function setSurfaceEnabled(surface, on, userEmail) {
+  if (surface !== 'admin' && surface !== 'customer') throw new Error('unknown surface')
+  const db = await getDb()
+  const before = await getSettings()
+  const column = surface === 'customer' ? { customerEnabled: on } : { adminEnabled: on }
+  await db.update(aiSettings)
+    .set({ ...column, updatedBy: userEmail, updatedAt: sql`now()` })
+    .where(eq(aiSettings.id, 1))
+  return surface === 'customer' ? before.customerEnabled : before.adminEnabled
+}
