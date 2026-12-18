@@ -37,9 +37,8 @@ export async function generateImage({
 
   // Client first: a missing key fails here, before anything is sent or billed.
   const sdk = getClient()
-  let sent = false
+  let image = null
   try {
-    sent = true
     const res = await sdk.images.generate({
       model,
       prompt,
@@ -49,15 +48,16 @@ export async function generateImage({
     })
     const b64 = res.data?.[0]?.b64_json
     if (!b64) throw new Error('OpenAI returned no image data')
-    return Buffer.from(b64, 'base64')
+    image = Buffer.from(b64, 'base64')
+    return image
   } finally {
-    if (sent) {
-      await recordUsage({
-        provider: 'openai', model, surface,
-        images: 1,
-        costCents,
-        userId, conversationId,
-      })
-    }
+    // Only a returned image is charged. A request that errors returns no
+    // image, so it is logged at zero cost.
+    await recordUsage({
+      provider: 'openai', model, surface,
+      images: image ? 1 : 0,
+      costCents: image ? costCents : 0,
+      userId, conversationId,
+    })
   }
 }

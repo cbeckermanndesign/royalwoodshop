@@ -6,7 +6,7 @@
  * (OpenAI). They are used only to estimate cost for the monthly limit, so
  * they must be kept in step with the provider's pricing pages:
  *   Claude: https://platform.claude.com/docs/en/about-claude/pricing
- *   OpenAI: https://developers.openai.com/api/docs/models/gpt-image-1
+ *   OpenAI: https://developers.openai.com/api/docs/models/gpt-image-2
  *
  * Keys are never read here. ANTHROPIC_API_KEY and OPENAI_API_KEY are read
  * only by claude.server.js and openai.server.js.
@@ -18,7 +18,7 @@ export function models() {
   return {
     adminChat: env('CHIP_ADMIN_MODEL', 'claude-sonnet-5-5'),
     customerChat: env('CHIP_CUSTOMER_MODEL', 'claude-haiku-5-5'),
-    image: env('OPENAI_IMAGE_MODEL', 'gpt-image-1'),
+    image: env('OPENAI_IMAGE_MODEL', 'gpt-image-2'),
   }
 }
 
@@ -35,7 +35,9 @@ export const CLAUDE_PRICES = {
 /** USD per image, keyed by `model|size|quality`. Only combinations listed here
  *  can be generated, so every image has a known price. */
 export const IMAGE_PRICES = {
-  'gpt-image-1|1536x1024|medium': 0.063,
+  // gpt-image-2 at 1536x1024, medium quality. From third-party listings that
+  // cite OpenAI's cost table; not yet checked against OpenAI's pricing page.
+  'gpt-image-2|1536x1024|medium': 0.041,
 }
 export const IMAGE_SIZES_ALLOWED = ['1536x1024']
 export const IMAGE_QUALITY = 'medium'
