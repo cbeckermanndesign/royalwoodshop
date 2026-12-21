@@ -94,7 +94,14 @@ function StatCards({ s }) {
 /* Sections drawn one at a time, each in its own block. */
 const SECTIONS = {
   hero: (s) => (
-    s.size === 'large' ? (
+    s.size === 'index' ? (
+      <section className="w-full bg-[#fbfbfb] py-16 lg:py-20">
+        <div className="mx-auto flex max-w-[1280px] flex-col gap-6 px-6 lg:px-8">
+          <h1 className="font-serif text-3xl font-bold text-royal-blue lg:text-[36px]">{s.heading}</h1>
+          {s.text && <p className="max-w-[640px] font-sans text-lg leading-relaxed text-gray-600">{s.text}</p>}
+        </div>
+      </section>
+    ) : s.size === 'large' ? (
       <section className="w-full bg-[#fbfbfb] py-16 lg:py-24">
         <div className="mx-auto flex max-w-[1147px] flex-col gap-6 px-6 lg:px-8">
           {s.eyebrow && <p className="font-sans text-xs font-bold tracking-wide text-royal-blue uppercase">{s.eyebrow}</p>}
@@ -240,6 +247,7 @@ function bandOf(s) {
   if (s.type === 'text' && (s.layout === 'letter-index' || s.layout === 'definitions')) return 'glossary'
   if (s.type === 'text' && s.layout === 'tip') return 'tips'
   if (s.type === 'text' && s.layout === 'photo-tile') return 'photos'
+  if (s.type === 'text' && s.layout === 'link-card') return 'links'
   if (s.band === 'parchment' || s.band === 'white') return s.band
   return null
 }
@@ -399,6 +407,20 @@ function Band({ kind, children }) {
   )
 }
 
+/* A whole card that links to a page, as on the resources index. */
+function LinkCard({ s }) {
+  return (
+    <Link to={s.link.href} className="group flex flex-col gap-4 rounded-2xl border border-gray-100 bg-[#fbfbfb] p-8 transition-shadow duration-300 hover:shadow-lg">
+      <p className="font-serif text-xl font-bold text-[#24140d] group-hover:text-royal-blue">{s.heading}</p>
+      {s.paragraphs && <p className="font-sans text-base leading-relaxed text-gray-600">{s.paragraphs[0]}</p>}
+      <span className="mt-auto inline-flex items-center gap-1.5 pt-2 font-sans text-sm font-medium text-royal-blue">
+        {s.link.label}
+        <span aria-hidden className="transition-transform duration-300 group-hover:translate-x-1">&rarr;</span>
+      </span>
+    </Link>
+  )
+}
+
 /* A photo card: image, title, text and an optional link, as on the panelling page. */
 function PhotoTile({ s }) {
   const link = s.link
@@ -521,6 +543,16 @@ export default function SectionRenderer({ sections }) {
     while (i < sections.length && bandOf(sections[i]) === band) { run.push(sections[i]); i++ }
     if (band === 'tips') {
       out.push(<div key={`tips-${start}`}>{tipsSection(run)}</div>)
+      continue
+    }
+    if (band === 'links') {
+      out.push(
+        <section key={`links-${start}`} className="w-full bg-white py-16 lg:py-20">
+          <div className="mx-auto grid max-w-[1280px] grid-cols-1 gap-6 px-6 sm:grid-cols-2 lg:px-8">
+            {run.map((s, j) => <LinkCard key={j} s={s} />)}
+          </div>
+        </section>
+      )
       continue
     }
     if (band === 'photos') {

@@ -96,12 +96,18 @@ const FIELDS = {
     if (s.button !== undefined) c.button(s.button, 'button', { required: false })
     if (s.imageKey !== undefined) c.imageKey(s.imageKey, 'imageKey')
     if (s.breadcrumb !== undefined) c.list(s.breadcrumb, 'breadcrumb', { min: 1, max: 4, item: (b, path) => c.button(b, path) })
-    if (s.size !== undefined && !['standard', 'large'].includes(s.size)) c.fail('size', 'must be standard or large')
+    if (s.size !== undefined && !['standard', 'large', 'index'].includes(s.size)) c.fail('size', 'must be standard, large or index')
     if (s.eyebrow !== undefined) c.string(s.eyebrow, 'eyebrow', { max: LIMITS.heading, min: 1 })
     if (s.textWidth !== undefined && !['standard', 'narrow'].includes(s.textWidth)) c.fail('textWidth', 'must be standard or narrow')
   },
   text(s, c) {
-    if (s.layout !== undefined && !['plain', 'card', 'tile', 'checklist', 'letter-index', 'definitions', 'tip', 'photo-tile'].includes(s.layout)) c.fail('layout', 'must be plain, card, tile, checklist, letter-index, definitions, tip or photo-tile')
+    if (s.layout !== undefined && !['plain', 'card', 'tile', 'checklist', 'letter-index', 'definitions', 'tip', 'photo-tile', 'link-card'].includes(s.layout)) c.fail('layout', 'must be plain, card, tile, checklist, letter-index, definitions, tip, photo-tile or link-card')
+    if (s.layout === 'link-card') {
+      c.string(s.heading, 'heading', { max: LIMITS.heading, min: 1 })
+      c.list(s.paragraphs, 'paragraphs', { min: 0, max: 1, item: (p, path) => c.string(p, path, { max: LIMITS.paragraph, min: 1 }) })
+      c.button(s.link, 'link')
+      return
+    }
     if (s.layout === 'photo-tile') {
       c.imageKey(s.imageKey, 'imageKey')
       c.string(s.alt, 'alt', { max: LIMITS.alt, min: 1 })
