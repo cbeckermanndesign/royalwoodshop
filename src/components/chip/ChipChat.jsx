@@ -127,10 +127,10 @@ export default function ChipChat() {
                   <p className="inline-block max-w-[85%] rounded-lg bg-royal-blue px-3 py-2 text-left whitespace-pre-wrap text-white">{m.text}</p>
                 ) : (
                   <div className="space-y-2">
-                    {m.text && <p className="whitespace-pre-wrap text-gray-800">{m.text}</p>}
                     {m.tools.map((name, j) => (
                       <p key={j} className="text-xs text-gray-400">{TOOL_LABELS[name] ?? name}…</p>
                     ))}
+                    {m.text && <p className="whitespace-pre-wrap text-gray-800">{m.text}</p>}
                     {m.drafts.map((d) => <DraftCard key={d.previewUrl} draft={d} onRevise={() => inputRef.current?.focus()} />)}
                     {busy && i === messages.length - 1 && !m.text && m.tools.length === 0 && <p className="text-gray-400">Thinking…</p>}
                   </div>
