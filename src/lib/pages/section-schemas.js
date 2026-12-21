@@ -26,7 +26,7 @@ export const MAX_SECTIONS_PER_PAGE = 30
 
 /* Code blocks a page can show. The form, testimonials and shared lists stay in code;
    a section can name one to show after it (slotAfter), or beside it (text sideSlot). */
-export const CODE_SLOTS = ['enquiry-form', 'testimonials', 'other-services']
+export const CODE_SLOTS = ['enquiry-form', 'testimonials', 'other-services', 'downloads']
 
 const RICH_HREF = /^(\/[^\s]*|https:\/\/[^\s]+|tel:[+0-9-]+)$/
 /* Links in text are written [label](href). Only pages on this site, https links and tel: numbers. */
@@ -127,7 +127,31 @@ const FIELDS = {
     if (s.textWidth !== undefined && !['standard', 'narrow'].includes(s.textWidth)) c.fail('textWidth', 'must be standard or narrow')
   },
   text(s, c) {
-    if (s.layout !== undefined && !['plain', 'card', 'tile', 'checklist', 'letter-index', 'definitions', 'tip', 'photo-tile', 'link-card', 'reasons', 'price', 'list-and-aside'].includes(s.layout)) c.fail('layout', 'must be plain, card, tile, checklist, letter-index, definitions, tip, photo-tile, link-card, reasons, price or list-and-aside')
+    if (s.layout !== undefined && !['plain', 'card', 'tile', 'checklist', 'letter-index', 'definitions', 'tip', 'photo-tile', 'link-card', 'reasons', 'price', 'list-and-aside', 'steps', 'resources-band'].includes(s.layout)) c.fail('layout', 'must be plain, card, tile, checklist, letter-index, definitions, tip, photo-tile, link-card, reasons, price, list-and-aside, steps or resources-band')
+    if (s.layout === 'steps') {
+      c.list(s.items, 'items', { min: 1, max: 10, item: (it, path) => {
+        if (!isPlainObject(it)) return c.fail(path, 'must be an object')
+        c.string(it.title, `${path}.title`, { max: LIMITS.heading, min: 1 })
+        if (it.body !== undefined) c.string(it.body, `${path}.body`, { max: 600, min: 1 })
+        if (it.rows !== undefined) c.list(it.rows, `${path}.rows`, { min: 1, max: 10, item: (r, p) => { if (!isPlainObject(r)) return c.fail(p, 'must be an object'); c.string(r.term, `${p}.term`, { max: LIMITS.label, min: 1 }); c.string(r.value, `${p}.value`, { max: 300, min: 1 }) } })
+        if (it.image !== undefined) {
+          if (!isPlainObject(it.image)) c.fail(`${path}.image`, 'must be an object')
+          else { if (typeof it.image.src !== 'string' || !/^\/images\/[A-Za-z0-9_\/.-]+$/.test(it.image.src)) c.fail(`${path}.image.src`, 'must be a /images/ path'); c.string(it.image.alt, `${path}.image.alt`, { max: LIMITS.alt, min: 1 }) }
+        }
+        if (it.after !== undefined) c.string(it.after, `${path}.after`, { max: 600, min: 1 })
+      } })
+      if (s.pairs !== undefined) c.list(s.pairs, 'pairs', { min: 1, max: 2, item: (pr, p) => {
+        if (!isPlainObject(pr)) return c.fail(p, 'must be an object')
+        c.string(pr.title, `${p}.title`, { max: LIMITS.heading, min: 1 })
+        c.list(pr.items, `${p}.items`, { min: 1, max: 12, item: (x, q) => c.string(x, q, { max: 300, min: 1 }) })
+        if (pr.note !== undefined) c.string(pr.note, `${p}.note`, { max: LIMITS.text, min: 1 })
+      } })
+      return
+    }
+    if (s.layout === 'resources-band') {
+      c.string(s.heading, 'heading', { max: LIMITS.heading, min: 1 })
+      return
+    }
     if (s.layout === 'list-and-aside') {
       c.string(s.heading, 'heading', { max: LIMITS.heading, min: 1 })
       c.list(s.items, 'items', { min: 1, max: 20, item: (it, path) => c.string(it, path, { max: LIMITS.text, min: 1 }) })
@@ -310,7 +334,7 @@ export function validateSections(sections) {
 /* Fields each type allows, besides `type`. Derived from the FIELDS checks above. */
 const FIELD_NAMES = {
   hero: ['heading', 'text', 'button', 'imageKey', 'breadcrumb', 'size', 'eyebrow', 'textWidth', 'alt', 'columnHeading', 'items', 'more', 'sideSlot', 'card'],
-  text: ['heading', 'paragraphs', 'layout', 'band', 'letter', 'items', 'anchor', 'imageKey', 'alt', 'link', 'callout', 'sideSlot', 'eyebrow', 'text', 'button', 'note', 'aside'],
+  text: ['heading', 'paragraphs', 'layout', 'band', 'letter', 'items', 'anchor', 'imageKey', 'alt', 'link', 'callout', 'sideSlot', 'eyebrow', 'text', 'button', 'note', 'aside', 'pairs'],
   image_text: ['heading', 'imageKey', 'alt', 'imageSide', 'paragraphs'],
   product_cards: ['heading', 'productCodes'],
   cta: ['heading', 'text', 'buttons', 'tone', 'layout', 'note', 'band'],

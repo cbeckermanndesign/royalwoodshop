@@ -130,6 +130,69 @@ function asideHero(s) {
   )
 }
 
+/* Numbered steps, each in its own card, with an optional diagram beside the text; optional pairs of cards after. */
+function stepsSection(s) {
+  return (
+    <section className="w-full bg-white py-16 lg:py-20">
+      <div className="mx-auto flex max-w-[1100px] flex-col gap-8 px-6 lg:px-8">
+        {s.items.map((st, i) => (
+          <section key={i} className="flex flex-col gap-5 rounded-2xl border border-gray-100 bg-white p-6 lg:p-8">
+            <div className="flex items-center gap-3">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-royal-blue font-sans text-sm font-bold text-white">{i + 1}</span>
+              <h2 className="font-serif text-xl font-bold text-royal-blue lg:text-2xl">{st.title}</h2>
+            </div>
+            {st.image ? (
+              <div className="grid gap-8 md:grid-cols-[1fr_280px] md:items-center">
+                {st.rows ? (
+                  <dl className="divide-y divide-gray-100">
+                    {st.rows.map((r) => (
+                      <div key={r.term} className="grid gap-1 py-3 sm:grid-cols-[180px_1fr] sm:gap-6">
+                        <dt className="font-sans text-sm font-semibold text-tundora">{r.term}</dt>
+                        <dd className="font-sans text-sm leading-relaxed text-gray-600">{r.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : (
+                  <p className="font-sans text-base leading-relaxed text-gray-600">{st.body}</p>
+                )}
+                <img src={st.image.src} alt={st.image.alt} className="w-full rounded-xl bg-[#fbfbfb] p-4" loading="lazy" />
+              </div>
+            ) : (
+              <p className="font-sans text-base leading-relaxed text-gray-600">{st.body}</p>
+            )}
+            {st.after && <p className="mt-6 font-sans text-base leading-relaxed text-gray-600">{st.after}</p>}
+          </section>
+        ))}
+        {s.pairs && (
+          <div className="grid gap-6 md:grid-cols-2">
+            {s.pairs.map((pr) => (
+              <div key={pr.title} className="flex flex-col gap-4 rounded-2xl border border-gray-100 bg-[#fbfbfb] p-6">
+                <h2 className="font-serif text-xl font-bold text-tundora">{pr.title}</h2>
+                <ul className="flex flex-col gap-2 font-sans text-sm leading-relaxed text-gray-600">
+                  {pr.items.map((x) => <li key={x}>• {x}</li>)}
+                </ul>
+                {pr.note && <p className="font-sans text-sm text-gray-500">{pr.note}</p>}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  )
+}
+
+/* A heading with a code block below it (the downloads list). */
+function resourcesBand(s, slots) {
+  return (
+    <section className="w-full bg-[#fbfbfb] py-16 lg:py-20">
+      <div className="mx-auto max-w-[1280px] px-6 lg:px-8">
+        <h2 className="font-serif text-2xl font-bold text-royal-blue lg:text-3xl">{s.heading}</h2>
+        <div className="mt-8">{slots?.downloads}</div>
+      </div>
+    </section>
+  )
+}
+
 /* A short list with ticks, and an optional side panel with its own list. */
 function listAside(s) {
   return (
@@ -351,7 +414,7 @@ const SECTIONS = {
     )
   ),
 
-  text: (s, slots) => s.layout === 'reasons' ? reasonsSection(s, slots) : s.layout === 'price' ? priceSection(s) : s.layout === 'list-and-aside' ? listAside(s) : (
+  text: (s, slots) => s.layout === 'reasons' ? reasonsSection(s, slots) : s.layout === 'price' ? priceSection(s) : s.layout === 'list-and-aside' ? listAside(s) : s.layout === 'steps' ? stepsSection(s) : s.layout === 'resources-band' ? resourcesBand(s, slots) : (
     <section className="w-full bg-white py-12 lg:py-16">
       <div className="mx-auto flex max-w-[1280px] flex-col gap-4 px-6 lg:px-8">
         {s.heading && <h2 className="font-serif text-2xl font-bold text-[#24140d]">{s.heading}</h2>}
