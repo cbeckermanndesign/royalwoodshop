@@ -13,8 +13,14 @@ import { ADMIN_TOOLS, runAdminTool } from './admin-tools.server.js'
 
 export const MAX_STEPS = 15
 
+/** The admin prompt, followed by the refusal rules (which always apply). */
 export async function loadAdminPrompt() {
-  return readFile(join(process.cwd(), 'src/lib/chip/prompts/admin.md'), 'utf8')
+  const dir = join(process.cwd(), 'src/lib/chip/prompts')
+  const [prompt, refusals] = await Promise.all([
+    readFile(join(dir, 'admin.md'), 'utf8'),
+    readFile(join(dir, 'refusals.md'), 'utf8'),
+  ])
+  return `${prompt.trim()}\n\n${refusals.trim()}\n`
 }
 
 /** Opens the user's conversation, or starts a new one. Returns null if the id is not theirs. */

@@ -344,7 +344,7 @@ export async function runAdminTool(name, input = {}, ctx) {
       }
 
       default:
-        return fail(`There is no tool called "${name}".`)
+        return fail(`Chip cannot do that: there is no page tool for "${name}". Chip changes only page text and layout, as drafts. Staff handle the rest.`)
     }
   } catch (err) {
     console.error(`[chip] tool ${name} failed:`, err)
