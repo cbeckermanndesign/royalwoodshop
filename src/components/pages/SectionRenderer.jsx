@@ -337,6 +337,15 @@ function promisesSection(s) {
   )
 }
 
+/* A plain white band holding the shared downloads list (code block). */
+function downloadsList(slots) {
+  return (
+    <section className="w-full bg-white py-16 lg:py-20">
+      <div className="mx-auto max-w-[1280px] px-6 lg:px-8">{slots?.downloads}</div>
+    </section>
+  )
+}
+
 /* A single line worth pulling out, on parchment, with a phone link under it. */
 function quoteSection(s) {
   return (
@@ -535,7 +544,7 @@ const SECTIONS = {
     )
   ),
 
-  text: (s, slots) => s.layout === 'reasons' ? reasonsSection(s, slots) : s.layout === 'price' ? priceSection(s) : s.layout === 'list-and-aside' ? listAside(s) : s.layout === 'steps' ? stepsSection(s) : s.layout === 'promises' ? promisesSection(s) : s.layout === 'quote' ? quoteSection(s) : s.layout === 'resources-band' ? resourcesBand(s, slots) : (
+  text: (s, slots) => s.layout === 'reasons' ? reasonsSection(s, slots) : s.layout === 'price' ? priceSection(s) : s.layout === 'list-and-aside' ? listAside(s) : s.layout === 'steps' ? stepsSection(s) : s.layout === 'promises' ? promisesSection(s) : s.layout === 'quote' ? quoteSection(s) : s.layout === 'downloads-list' ? downloadsList(slots) : s.layout === 'resources-band' ? resourcesBand(s, slots) : (
     <section className="w-full bg-white py-12 lg:py-16">
       <div className="mx-auto flex max-w-[1280px] flex-col gap-4 px-6 lg:px-8">
         {s.heading && <h2 className="font-serif text-2xl font-bold text-[#24140d]">{s.heading}</h2>}
@@ -575,7 +584,7 @@ const SECTIONS = {
     <section className="w-full bg-parchment py-14 lg:py-16">
       <div className="mx-auto flex max-w-[1280px] flex-col items-center gap-5 px-6 text-center lg:px-8">
         <h2 className="font-serif text-2xl font-bold text-royal-blue lg:text-[30px]">{s.heading}</h2>
-        {s.text && <p className="max-w-[560px] font-sans text-base text-gray-600"><Rich text={s.text} /></p>}
+        {s.text && <p className="max-w-[560px] font-sans text-base text-gray-600"><Rich text={s.text} linkClass="font-medium text-royal-blue underline" spaced={s.spacedLinks} /></p>}
         <div className={`${s.buttons.length === 1 ? 'mt-1 ' : ''}flex flex-wrap justify-center gap-4`}>
           {/* A single button in the parchment band is outlined, as on the Glossary page. */}
           {s.buttons.map((b, i) => <Button key={b.label} button={b} className={s.buttons.length === 1 || i > 0 ? OUTLINE_LG : SOLID_LG} />)}
