@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
 import staffPhoto from '../../assets/images/staff-photo-delivery-truck.jpg'
 
@@ -7,11 +8,43 @@ const REPO_IMAGES = {
 }
 const src = (key) => REPO_IMAGES[key] ?? key
 
+/* Button styles, copied from the existing pages. */
+const WHITE_BUTTON = 'mt-2 w-fit rounded-lg border border-white bg-white px-6 py-3 font-sans text-sm text-royal-blue transition-colors hover:bg-white/90'
+const SOLID_LG = 'rounded-lg border border-royal-blue bg-royal-blue px-6 py-3 font-sans text-base font-medium text-white transition-colors hover:border-royal-blue-dark hover:bg-royal-blue-dark'
+const OUTLINE_LG = 'rounded-lg border border-royal-blue px-6 py-3 font-sans text-base font-medium text-royal-blue transition-colors hover:bg-royal-blue hover:text-white'
+const SOLID_SM = 'mt-4 inline-block rounded-lg border border-royal-blue bg-royal-blue px-5 py-2.5 font-sans text-sm font-medium text-white transition-colors hover:border-royal-blue-dark hover:bg-royal-blue-dark'
+const OUTLINE_SM = 'mt-4 inline-block rounded-lg border border-gray-300 px-5 py-2.5 font-sans text-sm font-medium text-gray-700 transition-colors hover:border-royal-blue hover:text-royal-blue'
+
+/* One question in the FAQ list: same markup and motion as the FAQ page. */
+function FaqItem({ question, answer, index }) {
+  const [open, setOpen] = useState(false)
+  const id = `faq-${index}`
+  return (
+    <div className={`border-b border-gray-100 ${index === 0 ? 'border-t' : ''}`}>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen((v) => !v)}
+        className="flex w-full items-center justify-between gap-4 py-5 text-left"
+      >
+        <span className="font-serif text-base font-bold text-[#24140d] lg:text-[17px]">{question}</span>
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden className={`shrink-0 text-royal-blue transition-transform duration-200 ${open ? 'rotate-180' : ''}`}>
+          <path d="M5 7.5l5 5 5-5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+      <div id={id} className={`overflow-hidden transition-all duration-200 ${open ? 'max-h-[500px] pb-5' : 'max-h-0'}`}>
+        <p className="font-sans text-sm leading-relaxed text-gray-600 lg:text-base">{answer}</p>
+      </div>
+    </div>
+  )
+}
+
 /* Draws the approved section types. Classes match the existing site pages. */
 
 function Button({ button, className }) {
   const external = /^https?:\/\//.test(button.href)
-  const cls = className ?? 'mt-2 w-fit rounded-lg border border-white bg-white px-6 py-3 font-sans text-sm text-royal-blue transition-colors hover:bg-white/90'
+  const cls = className ?? WHITE_BUTTON
   return external
     ? <a href={button.href} className={cls}>{button.label}</a>
     : <Link to={button.href} className={cls}>{button.label}</Link>
@@ -25,11 +58,23 @@ function Paragraphs({ items, lead = false, className = 'max-w-[560px] font-sans 
 
 const SECTIONS = {
   hero: (s) => (
-    <section className="w-full bg-[#fbfbfb] py-16 lg:py-24">
-      <div className="mx-auto flex max-w-[1280px] flex-col gap-6 px-6 lg:px-8">
-        <h1 className="font-serif text-3xl font-bold text-royal-blue lg:text-[36px]">{s.heading}</h1>
-        {s.text && <p className="max-w-[560px] font-sans text-lg leading-relaxed text-gray-600">{s.text}</p>}
-        {s.button && <Button button={s.button} />}
+    <section className="w-full border-b border-gray-100 bg-[#fbfbfb] py-12 lg:py-16">
+      <div className="mx-auto flex max-w-[1280px] flex-col gap-4 px-6 lg:px-8">
+        {s.breadcrumb && (
+          <nav aria-label="Breadcrumb" className="font-sans text-sm text-gray-500">
+            {s.breadcrumb.map((b, i) => (
+              <span key={`${b.label}-${i}`}>
+                {i > 0 && <span className="mx-2 text-gray-300">/</span>}
+                {i === s.breadcrumb.length - 1
+                  ? <span className="text-gray-700">{b.label}</span>
+                  : <Link to={b.href} className="transition-colors hover:text-royal-blue">{b.label}</Link>}
+              </span>
+            ))}
+          </nav>
+        )}
+        <h1 className="font-serif text-3xl leading-tight font-bold text-royal-blue lg:text-[44px]">{s.heading}</h1>
+        {s.text && <p className="max-w-[620px] font-sans text-lg leading-relaxed text-gray-600">{s.text}</p>}
+        {s.button && <Button button={s.button} className={SOLID_LG} />}
       </div>
     </section>
   ),
@@ -70,26 +115,48 @@ const SECTIONS = {
     </section>
   ),
 
-  cta: (s) => (
-    <section className="w-full bg-royal-blue py-16 lg:py-20">
-      <div className="mx-auto flex max-w-[1147px] flex-col items-start gap-5 px-6 lg:px-8">
-        {s.text && <p className="font-sans text-xs font-bold tracking-wide text-white/70 uppercase">{s.text}</p>}
-        <h2 className="font-serif text-2xl font-bold text-white lg:text-3xl">{s.heading}</h2>
-        <Button button={s.button} />
+  cta: (s) => (s.tone === 'parchment' ? (
+    <section className="w-full bg-parchment py-14 lg:py-16">
+      <div className="mx-auto flex max-w-[1280px] flex-col items-center gap-5 px-6 text-center lg:px-8">
+        <h2 className="font-serif text-2xl font-bold text-royal-blue lg:text-[30px]">{s.heading}</h2>
+        {s.text && <p className="max-w-[560px] font-sans text-base text-gray-600">{s.text}</p>}
+        <div className="flex flex-wrap justify-center gap-4">
+          {s.buttons.map((b, i) => <Button key={b.label} button={b} className={i === 0 ? SOLID_LG : OUTLINE_LG} />)}
+        </div>
       </div>
     </section>
-  ),
+  ) : (
+    <section className="w-full bg-royal-blue py-16 lg:py-20">
+      <div className="mx-auto flex max-w-[1147px] flex-col items-start gap-5 px-6 lg:px-8">
+        <h2 className="font-serif text-2xl font-bold text-white lg:text-3xl">{s.heading}</h2>
+        {s.text && <p className="max-w-[640px] font-sans text-base leading-relaxed text-white/80">{s.text}</p>}
+        <div className="mt-2 flex flex-wrap gap-4">
+          {s.buttons.map((b) => <Button key={b.label} button={b} />)}
+        </div>
+      </div>
+    </section>
+  )),
 
   faq: (s) => (
     <section className="w-full bg-white py-16 lg:py-20">
-      <div className="mx-auto flex max-w-[1280px] flex-col gap-6 px-6 lg:px-8">
-        {s.heading && <h2 className="font-serif text-2xl font-bold text-[#24140d]">{s.heading}</h2>}
-        {s.items.map((q, i) => (
-          <details key={i} className="rounded-xl border border-gray-200 bg-white p-5">
-            <summary className="cursor-pointer font-sans text-base font-medium text-gray-900">{q.question}</summary>
-            <p className="mt-3 font-sans text-base leading-relaxed text-gray-600">{q.answer}</p>
-          </details>
-        ))}
+      <div className="mx-auto max-w-[1280px] px-6 lg:px-8">
+        <div className={`grid grid-cols-1 gap-12 ${s.aside ? 'lg:grid-cols-[1fr_340px] lg:gap-16' : ''}`}>
+          <div className="max-w-[760px]">
+            {s.heading && <h2 className="mb-4 font-serif text-2xl font-bold text-[#24140d]">{s.heading}</h2>}
+            {s.items.map((q, i) => <FaqItem key={i} question={q.question} answer={q.answer} index={i} />)}
+          </div>
+          {s.aside && (
+            <aside className="flex flex-col gap-6 lg:pt-1">
+              {s.aside.map((a, i) => (
+                <div key={i} className="rounded-2xl border border-gray-100 bg-[#fbfbfb] p-6">
+                  <p className="font-serif text-base font-bold text-[#24140d]">{a.heading}</p>
+                  <p className="mt-2 font-sans text-sm leading-relaxed text-gray-600">{a.text}</p>
+                  <Button button={a.button} className={i === 0 ? SOLID_SM : OUTLINE_SM} />
+                </div>
+              ))}
+            </aside>
+          )}
+        </div>
       </div>
     </section>
   ),

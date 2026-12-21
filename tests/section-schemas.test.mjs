@@ -14,7 +14,7 @@ const valid = {
   text: { type: 'text', heading: 'About', paragraphs: ['First paragraph.', 'Second paragraph.'] },
   image_text: { type: 'image_text', heading: 'Room', imageKey: '/uploads/room.webp', alt: 'A finished room', imageSide: 'left', paragraphs: ['Text.'] },
   product_cards: { type: 'product_cards', heading: 'Popular', productCodes: ['BAS-7K2', 'CRO-500'] },
-  cta: { type: 'cta', heading: 'Get a quote', text: 'Tell us what you need.', button: { label: 'Quote', href: 'https://www.royalwoodshop.com/get-a-quote' } },
+  cta: { type: 'cta', heading: 'Get a quote', text: 'Tell us what you need.', buttons: [{ label: 'Quote', href: '/get-a-quote' }] },
   faq: { type: 'faq', heading: 'Questions', items: [{ question: 'Delivery?', answer: 'Yes, in the GTA.' }] },
   spec_table: { type: 'spec_table', heading: 'Sizes', columns: ['Size', 'Price'], rows: [['1x4', 'Call'], ['1x6', 'Call']] },
   gallery: { type: 'gallery', heading: 'Gallery', images: [{ imageKey: '/uploads/a.webp', alt: 'Door' }] },
@@ -32,9 +32,9 @@ test('an unknown type is refused', () => bad({ type: 'video' }, /must be one of/
 test('a field that is not allowed for the type is refused', () => bad({ ...valid.text, css: 'color:red' }, /not a field/))
 test('HTML in text is refused', () => bad({ type: 'text', paragraphs: ['<b>bold</b>'] }, /no HTML/))
 test('a script tag is refused', () => bad({ type: 'text', paragraphs: ['<script>x</script>'] }, /no HTML/))
-test('an external link is refused', () => bad({ ...valid.cta, button: { label: 'Go', href: 'https://evil.example/' } }, /royalwoodshop\.com or a path/))
-test('a javascript link is refused', () => bad({ ...valid.cta, button: { label: 'Go', href: 'javascript:alert(1)' } }, /royalwoodshop\.com or a path/))
-test('a protocol-relative link is refused', () => bad({ ...valid.cta, button: { label: 'Go', href: '//evil.example' } }, /royalwoodshop\.com or a path/))
+test('an external link is refused', () => bad({ ...valid.cta, buttons: [{ label: 'Go', href: 'https://evil.example/' }] }, /royalwoodshop\.com or a path/))
+test('a javascript link is refused', () => bad({ ...valid.cta, buttons: [{ label: 'Go', href: 'javascript:alert(1)' }] }, /royalwoodshop\.com or a path/))
+test('a protocol-relative link is refused', () => bad({ ...valid.cta, buttons: [{ label: 'Go', href: '//evil.example' }] }, /royalwoodshop\.com or a path/))
 test('image outside the media folders is refused', () => bad({ ...valid.image_text, imageKey: 'https://evil.example/x.png' }, /media library/))
 test('too many paragraphs is refused', () => bad({ type: 'text', paragraphs: Array(21).fill('x') }, /at most 20/))
 test('a long paragraph is refused', () => bad({ type: 'text', paragraphs: ['x'.repeat(1201)] }, /1200 characters/))
@@ -53,3 +53,6 @@ test('errors point at the section number', () => {
   const errs = validateSections([valid.hero, { type: 'text', paragraphs: ['<i>x</i>'] }])
   assert.ok(errs.some((e) => e.startsWith('sections[1]')), errs.join(' | '))
 })
+
+test('cta accepts two buttons', () => assert.deepEqual(validateSection({ ...valid.cta, buttons: [{ label: 'A', href: '/a' }, { label: 'B', href: '/b' }] }), []))
+test('cta refuses three buttons', () => bad({ ...valid.cta, buttons: [{ label: 'A', href: '/a' }, { label: 'B', href: '/b' }, { label: 'C', href: '/c' }] }, /at most 2/))

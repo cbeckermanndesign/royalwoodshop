@@ -94,6 +94,7 @@ const FIELDS = {
     c.string(s.text, 'text', { max: LIMITS.text })
     if (s.button !== undefined) c.button(s.button, 'button', { required: false })
     if (s.imageKey !== undefined) c.imageKey(s.imageKey, 'imageKey')
+    if (s.breadcrumb !== undefined) c.list(s.breadcrumb, 'breadcrumb', { min: 1, max: 4, item: (b, path) => c.button(b, path) })
   },
   text(s, c) {
     c.string(s.heading, 'heading', { max: LIMITS.heading, required: false })
@@ -122,7 +123,8 @@ const FIELDS = {
   cta(s, c) {
     c.string(s.heading, 'heading', { max: LIMITS.heading, min: 1 })
     c.string(s.text, 'text', { max: LIMITS.text, required: false })
-    c.button(s.button, 'button')
+    c.list(s.buttons, 'buttons', { min: 1, max: 2, item: (b, path) => c.button(b, path) })
+    if (s.tone !== undefined && !['blue', 'parchment'].includes(s.tone)) c.fail('tone', 'must be blue or parchment')
   },
   faq(s, c) {
     c.string(s.heading, 'heading', { max: LIMITS.heading, required: false })
@@ -134,6 +136,17 @@ const FIELDS = {
         c.string(q.answer, `${path}.answer`, { max: LIMITS.paragraph, min: 1 })
       },
     })
+    if (s.aside !== undefined) {
+      c.list(s.aside, 'aside', {
+        min: 1, max: 2,
+        item: (a, path) => {
+          if (!isPlainObject(a)) return c.fail(path, 'must be an object with heading, text and button')
+          c.string(a.heading, `${path}.heading`, { max: LIMITS.heading, min: 1 })
+          c.string(a.text, `${path}.text`, { max: LIMITS.text, min: 1 })
+          c.button(a.button, `${path}.button`)
+        },
+      })
+    }
   },
   spec_table(s, c) {
     c.string(s.heading, 'heading', { max: LIMITS.heading, required: false })
@@ -193,12 +206,12 @@ export function validateSections(sections) {
 
 /* Fields each type allows, besides `type`. Derived from the FIELDS checks above. */
 const FIELD_NAMES = {
-  hero: ['heading', 'text', 'button', 'imageKey'],
+  hero: ['heading', 'text', 'button', 'imageKey', 'breadcrumb'],
   text: ['heading', 'paragraphs'],
   image_text: ['heading', 'imageKey', 'alt', 'imageSide', 'paragraphs'],
   product_cards: ['heading', 'productCodes'],
-  cta: ['heading', 'text', 'button'],
-  faq: ['heading', 'items'],
+  cta: ['heading', 'text', 'buttons', 'tone'],
+  faq: ['heading', 'items', 'aside'],
   spec_table: ['heading', 'columns', 'rows'],
   gallery: ['heading', 'images'],
 }

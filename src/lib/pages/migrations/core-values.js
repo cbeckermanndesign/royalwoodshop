@@ -56,6 +56,6 @@ export const sections = [
     type: 'cta',
     heading: 'Have a project in mind? Let’s talk it through.',
     text: 'Quality, Service & Selection since 1982',
-    button: { label: 'Contact Us', href: '/contact' },
+    buttons: [{ label: 'Contact Us', href: '/contact' }],
   },
 ]

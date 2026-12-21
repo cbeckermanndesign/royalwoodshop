@@ -8,5 +8,10 @@ import { getPublishedPage } from '../pages.server.js'
 export async function getLivePage(slug) {
   const row = await getPublishedPage(slug)
   if (!row) return null
-  return { title: row.page.title, sections: row.version.sections }
+  return {
+    title: row.page.title,
+    sections: row.version.sections,
+    seoTitle: row.version.seoTitle,
+    seoDescription: row.version.seoDescription,
+  }
 }
