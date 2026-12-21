@@ -75,6 +75,9 @@ export async function runAdminTurn({ conversation, userId, userText, emit }) {
     for (const block of content.filter((b) => b.type === 'tool_use')) {
       emit({ type: 'tool', name: block.name })
       const out = await runAdminTool(block.name, block.input, ctx)
+      if (block.name === 'finish_draft' && out.ok) {
+        emit({ type: 'draft', slug: block.input.slug, previewUrl: out.previewUrl, summary: out.summary })
+      }
       results.push({
         type: 'tool_result',
         tool_use_id: block.id,

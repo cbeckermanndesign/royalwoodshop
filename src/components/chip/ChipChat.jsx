@@ -1,0 +1,224 @@
+import { useEffect, useRef, useState } from 'react'
+import { useFetcher } from 'react-router'
+import { publicPath } from '../../lib/pages/public-paths'
+
+const TOOL_LABELS = {
+  list_pages: 'Looking at the pages',
+  get_page: 'Reading the page',
+  update_section: 'Changing a section',
+  add_section: 'Adding a section',
+  remove_section: 'Removing a section',
+  move_section: 'Moving a section',
+  search_media: 'Searching the photos',
+  set_photo: 'Changing a photo',
+  update_seo: 'Changing the search text',
+  finish_draft: 'Preparing the preview',
+}
+
+/** Admin-only chat with Chip. Drafts only: nothing goes live until Publish is pressed on a draft. */
+export default function ChipChat() {
+  const [open, setOpen] = useState(false)
+  const [messages, setMessages] = useState([])
+  const [input, setInput] = useState('')
+  const [busy, setBusy] = useState(false)
+  const conversationId = useRef(null)
+  const inputRef = useRef(null)
+  const listRef = useRef(null)
+
+  useEffect(() => {
+    if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight
+  }, [messages])
+
+  useEffect(() => {
+    if (open) inputRef.current?.focus()
+  }, [open])
+
+  // Replaces the last (assistant) message with the result of fn.
+  const updateLast = (fn) => setMessages((m) => {
+    const copy = m.slice()
+    copy[copy.length - 1] = fn(copy[copy.length - 1])
+    return copy
+  })
+
+  async function send(e) {
+    e.preventDefault()
+    const text = input.trim()
+    if (!text || busy) return
+    setInput('')
+    setBusy(true)
+    setMessages((m) => [...m, { role: 'user', text }, { role: 'assistant', text: '', tools: [], drafts: [] }])
+    try {
+      const res = await fetch('/admin/chip/message', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: text, conversationId: conversationId.current }),
+      })
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}))
+        updateLast((a) => ({ ...a, text: body.error || 'Chip could not reply. Try again.' }))
+        return
+      }
+      const reader = res.body.getReader()
+      const decoder = new TextDecoder()
+      let buffer = ''
+      for (;;) {
+        const { value, done } = await reader.read()
+        if (done) break
+        buffer += decoder.decode(value, { stream: true })
+        let at
+        while ((at = buffer.indexOf('\n')) >= 0) {
+          const line = buffer.slice(0, at)
+          buffer = buffer.slice(at + 1)
+          if (line.trim()) handle(JSON.parse(line))
+        }
+      }
+    } catch {
+      updateLast((a) => ({ ...a, text: `${a.text ? `${a.text}\n` : ''}The connection dropped. Check the page and try again.` }))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function handle(ev) {
+    if (ev.type === 'text') {
+      updateLast((a) => ({ ...a, text: a.text + ev.text }))
+    } else if (ev.type === 'tool') {
+      updateLast((a) => ({ ...a, text: a.text && !a.text.endsWith('\n') ? `${a.text}\n\n` : a.text, tools: [...a.tools, ev.name] }))
+    } else if (ev.type === 'draft') {
+      updateLast((a) => ({ ...a, drafts: [...a.drafts, ev] }))
+    } else if (ev.type === 'error') {
+      updateLast((a) => ({ ...a, text: `${a.text ? `${a.text}\n` : ''}${ev.message}` }))
+    } else if (ev.type === 'stopped') {
+      updateLast((a) => ({ ...a, text: `${a.text}\n\nChip stopped after too many steps. Ask again to continue.` }))
+    } else if (ev.type === 'done') {
+      conversationId.current = ev.conversationId
+    }
+  }
+
+  return (
+    <div className="font-sans text-sm">
+      {!open && (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="fixed right-5 bottom-5 z-40 rounded-full bg-royal-blue px-5 py-3 font-medium text-white shadow-lg hover:bg-royal-blue-dark"
+        >
+          Chip
+        </button>
+      )}
+
+      {open && (
+        <section aria-label="Chip" className="fixed right-5 bottom-5 z-40 flex h-[min(600px,80vh)] w-[min(400px,calc(100vw-2.5rem))] flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-2xl">
+          <header className="flex items-center justify-between border-b border-gray-200 px-4 py-3">
+            <div>
+              <p className="font-semibold text-gray-900">Chip</p>
+              <p className="text-xs text-gray-500">Makes changes as drafts. Nothing goes live until you publish.</p>
+            </div>
+            <button type="button" onClick={() => setOpen(false)} aria-label="Close Chip" className="rounded p-1 text-gray-500 hover:bg-gray-100">×</button>
+          </header>
+
+          <div ref={listRef} className="flex-1 space-y-4 overflow-y-auto px-4 py-3">
+            {messages.length === 0 && (
+              <p className="text-gray-500">Ask Chip to change a page, for example: "Change the Delivery Service heading to …".</p>
+            )}
+            {messages.map((m, i) => (
+              <div key={i} className={m.role === 'user' ? 'text-right' : ''}>
+                {m.role === 'user' ? (
+                  <p className="inline-block max-w-[85%] rounded-lg bg-royal-blue px-3 py-2 text-left whitespace-pre-wrap text-white">{m.text}</p>
+                ) : (
+                  <div className="space-y-2">
+                    {m.text && <p className="whitespace-pre-wrap text-gray-800">{m.text}</p>}
+                    {m.tools.map((name, j) => (
+                      <p key={j} className="text-xs text-gray-400">{TOOL_LABELS[name] ?? name}…</p>
+                    ))}
+                    {m.drafts.map((d) => <DraftCard key={d.previewUrl} draft={d} onRevise={() => inputRef.current?.focus()} />)}
+                    {busy && i === messages.length - 1 && !m.text && m.tools.length === 0 && <p className="text-gray-400">Thinking…</p>}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <form onSubmit={send} className="flex gap-2 border-t border-gray-200 p-3">
+            <input
+              ref={inputRef}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              disabled={busy}
+              maxLength={4000}
+              placeholder="Ask Chip for a change"
+              aria-label="Message Chip"
+              className="min-w-0 flex-1 rounded-lg border border-gray-300 px-3 py-2 focus:border-royal-blue focus:outline-none"
+            />
+            <button type="submit" disabled={busy || !input.trim()} className="rounded-lg bg-royal-blue px-4 py-2 font-medium text-white disabled:opacity-50">Send</button>
+          </form>
+        </section>
+      )}
+    </div>
+  )
+}
+
+/** The finish card: a finished draft with Publish, Discard and Ask Chip to revise. */
+function DraftCard({ draft, onRevise }) {
+  const fetcher = useFetcher()
+  const [state, setState] = useState({ status: 'draft' }) // draft | live | discarded | undone
+  const data = fetcher.data
+
+  useEffect(() => {
+    if (!data) return
+    if (data.needsConfirm) {
+      if (window.confirm('A newer version is already live. Publishing this draft will replace it. Publish anyway?')) {
+        const fd = new FormData()
+        fd.set('intent', 'publish')
+        fd.set('confirmed', 'yes')
+        fetcher.submit(fd, { method: 'post', action: draft.previewUrl })
+      }
+    } else if (data.published) {
+      setState({ status: 'live', previousVersionId: data.published.previousVersionId, versionNo: data.published.versionNo })
+    } else if (data.redirectTo) {
+      setState({ status: 'discarded' })
+    } else if (data.undone) {
+      setState({ status: 'undone' })
+    } else if (data.error) {
+      setState((s) => ({ ...s, error: data.error }))
+    }
+    // fetcher.data changes once per submit
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data])
+
+  function submit(fields) {
+    const fd = new FormData()
+    for (const [k, v] of Object.entries(fields)) fd.set(k, v)
+    setState((s) => ({ ...s, error: null }))
+    fetcher.submit(fd, { method: 'post', action: draft.previewUrl })
+  }
+
+  const busy = fetcher.state !== 'idle'
+  const title = draft.slug
+
+  return (
+    <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+      <p className="text-gray-800">{draft.summary}</p>
+      {state.status === 'draft' && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button type="button" disabled={busy} onClick={() => submit({ intent: 'publish', confirmed: 'no' })} className="rounded bg-royal-blue px-3 py-1.5 font-medium text-white disabled:opacity-60">Publish</button>
+          <button type="button" disabled={busy} onClick={() => submit({ intent: 'discard' })} className="rounded border border-gray-300 bg-white px-3 py-1.5 hover:bg-gray-100 disabled:opacity-60">Discard</button>
+          <button type="button" onClick={onRevise} className="rounded border border-gray-300 bg-white px-3 py-1.5 hover:bg-gray-100">Ask Chip to revise</button>
+          <a href={draft.previewUrl} target="_blank" rel="noreferrer" className="self-center text-royal-blue underline">Open preview</a>
+        </div>
+      )}
+      {state.status === 'live' && (
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <span className="font-medium text-green-700">Live now</span>
+          <a href={publicPath(title)} target="_blank" rel="noreferrer" className="text-royal-blue underline">View page</a>
+          {state.previousVersionId && (
+            <button type="button" disabled={busy} onClick={() => submit({ intent: 'undo', previousVersionId: String(state.previousVersionId) })} className="rounded border border-gray-300 bg-white px-3 py-1.5 hover:bg-gray-100 disabled:opacity-60">Undo</button>
+          )}
+        </div>
+      )}
+      {state.status === 'discarded' && <p className="mt-3 text-gray-500">Draft discarded.</p>}
+      {state.status === 'undone' && <p className="mt-3 font-medium text-green-700">Undone: the earlier version is live again.</p>}
+      {state.error && <p className="mt-2 text-red-700">{state.error}</p>}
+    </div>
+  )
+}

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Outlet, Link, NavLink, Form, useLoaderData, useLocation } from 'react-router'
 import { requireUser } from '../../lib/auth.server'
 import logoBlue from '../../assets/images/logo-blue.svg'
+import ChipChat from '../../components/chip/ChipChat'
 
 export async function loader({ request }) {
   const user = await requireUser(request)
@@ -91,6 +92,13 @@ const SiteIcon = () => (
   </svg>
 )
 
+const PagesIcon = () => (
+  <svg viewBox="0 0 20 20" className={icon} aria-hidden="true" {...stroke}>
+    <path d="M5 2.5h7l3 3v12H5z" />
+    <path d="M12 2.5v3h3M7.5 10h5M7.5 13h5" />
+  </svg>
+)
+
 const MenuIcon = () => (
   <svg viewBox="0 0 20 20" className="h-5 w-5" aria-hidden="true" {...stroke}>
     <path d="M3 5.5h14M3 10h14M3 14.5h14" />
@@ -111,6 +119,7 @@ const NAV = [
   { to: '/admin/categories', label: 'Categories', Icon: CategoriesIcon },
   { to: '/admin/posts', label: 'Blog', Icon: BlogIcon },
   { to: '/admin/inbox', label: 'Inbox', Icon: InboxIcon },
+  { to: '/admin/pages', label: 'Pages', Icon: PagesIcon },
   { to: '/admin/media', label: 'Media', Icon: MediaIcon },
   { to: '/admin/import', label: 'Import', Icon: ImportIcon },
   { to: '/admin/logs', label: 'Logs', Icon: LogsIcon },
@@ -226,6 +235,8 @@ export default function AdminLayout() {
           <Outlet />
         </div>
       </main>
+
+      {user.role === 'admin' && <ChipChat />}
     </div>
   )
 }
