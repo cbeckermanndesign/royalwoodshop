@@ -98,9 +98,18 @@ const FIELDS = {
     if (s.breadcrumb !== undefined) c.list(s.breadcrumb, 'breadcrumb', { min: 1, max: 4, item: (b, path) => c.button(b, path) })
     if (s.size !== undefined && !['standard', 'large'].includes(s.size)) c.fail('size', 'must be standard or large')
     if (s.eyebrow !== undefined) c.string(s.eyebrow, 'eyebrow', { max: LIMITS.heading, min: 1 })
+    if (s.textWidth !== undefined && !['standard', 'narrow'].includes(s.textWidth)) c.fail('textWidth', 'must be standard or narrow')
   },
   text(s, c) {
-    if (s.layout !== undefined && !['plain', 'card', 'tile', 'checklist', 'letter-index', 'definitions', 'tip'].includes(s.layout)) c.fail('layout', 'must be plain, card, tile, checklist, letter-index, definitions or tip')
+    if (s.layout !== undefined && !['plain', 'card', 'tile', 'checklist', 'letter-index', 'definitions', 'tip', 'photo-tile'].includes(s.layout)) c.fail('layout', 'must be plain, card, tile, checklist, letter-index, definitions, tip or photo-tile')
+    if (s.layout === 'photo-tile') {
+      c.imageKey(s.imageKey, 'imageKey')
+      c.string(s.alt, 'alt', { max: LIMITS.alt, min: 1 })
+      c.string(s.heading, 'heading', { max: LIMITS.heading, min: 1 })
+      c.list(s.paragraphs, 'paragraphs', { min: 1, max: 1, item: (p, path) => c.string(p, path, { max: LIMITS.paragraph, min: 1 }) })
+      if (s.link !== undefined) c.button(s.link, 'link')
+      return
+    }
     if (s.anchor !== undefined && !/^[a-z0-9-]{1,60}$/.test(s.anchor)) c.fail('anchor', 'must be lowercase letters, digits and hyphens')
     if (s.layout === 'definitions') {
       c.string(s.letter, 'letter', { max: 1, min: 1 })
@@ -240,8 +249,8 @@ export function validateSections(sections) {
 
 /* Fields each type allows, besides `type`. Derived from the FIELDS checks above. */
 const FIELD_NAMES = {
-  hero: ['heading', 'text', 'button', 'imageKey', 'breadcrumb', 'size', 'eyebrow'],
-  text: ['heading', 'paragraphs', 'layout', 'band', 'letter', 'items', 'anchor'],
+  hero: ['heading', 'text', 'button', 'imageKey', 'breadcrumb', 'size', 'eyebrow', 'textWidth'],
+  text: ['heading', 'paragraphs', 'layout', 'band', 'letter', 'items', 'anchor', 'imageKey', 'alt', 'link'],
   image_text: ['heading', 'imageKey', 'alt', 'imageSide', 'paragraphs'],
   product_cards: ['heading', 'productCodes'],
   cta: ['heading', 'text', 'buttons', 'tone', 'layout', 'note', 'band'],

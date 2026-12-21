@@ -99,7 +99,7 @@ const SECTIONS = {
         <div className="mx-auto flex max-w-[1147px] flex-col gap-6 px-6 lg:px-8">
           {s.eyebrow && <p className="font-sans text-xs font-bold tracking-wide text-royal-blue uppercase">{s.eyebrow}</p>}
           <h1 className="font-serif text-3xl font-bold text-royal-blue lg:text-[36px]">{s.heading}</h1>
-          {s.text && <p className="max-w-[760px] font-sans text-lg leading-relaxed text-gray-600">{s.text}</p>}
+          {s.text && <p className={`${s.textWidth === 'narrow' ? 'max-w-[700px]' : 'max-w-[760px]'} font-sans text-lg leading-relaxed text-gray-600`}>{s.text}</p>}
           {s.button && <Button button={s.button} className={SOLID_LG} />}
         </div>
       </section>
@@ -239,6 +239,7 @@ function bandOf(s) {
   if (s.type === 'text' && s.layout === 'card') return 'cards'
   if (s.type === 'text' && (s.layout === 'letter-index' || s.layout === 'definitions')) return 'glossary'
   if (s.type === 'text' && s.layout === 'tip') return 'tips'
+  if (s.type === 'text' && s.layout === 'photo-tile') return 'photos'
   if (s.band === 'parchment' || s.band === 'white') return s.band
   return null
 }
@@ -398,6 +399,31 @@ function Band({ kind, children }) {
   )
 }
 
+/* A photo card: image, title, text and an optional link, as on the panelling page. */
+function PhotoTile({ s }) {
+  const link = s.link
+  const external = link && /^https?:\/\//.test(link.href)
+  const linkCls = 'font-sans text-sm font-medium text-royal-blue transition-colors hover:text-royal-blue-dark'
+  return (
+    <div className="flex flex-col overflow-hidden rounded-2xl border border-gray-100 bg-[#fbfbfb] transition-shadow duration-300 hover:shadow-lg">
+      <div className="h-52 overflow-hidden">
+        <img src={src(s.imageKey)} alt={s.alt} className="h-full w-full object-cover transition-transform duration-500 hover:scale-105" loading="lazy" />
+      </div>
+      <div className="flex flex-1 flex-col gap-3 p-6">
+        <p className="font-serif text-lg font-bold text-[#24140d]">{s.heading}</p>
+        <p className="font-sans text-sm leading-relaxed text-gray-600">{s.paragraphs[0]}</p>
+        {link && (
+          <div className="mt-auto pt-4">
+            {external
+              ? <a href={link.href} className={linkCls}>{link.label}</a>
+              : <Link to={link.href} className={linkCls}>{link.label}</Link>}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
 /* Installation tips: a jump-link sidebar beside the tips, as on the original page. */
 function TipIcon() {
   return (
@@ -495,6 +521,18 @@ export default function SectionRenderer({ sections }) {
     while (i < sections.length && bandOf(sections[i]) === band) { run.push(sections[i]); i++ }
     if (band === 'tips') {
       out.push(<div key={`tips-${start}`}>{tipsSection(run)}</div>)
+      continue
+    }
+    if (band === 'photos') {
+      out.push(
+        <section key={`photos-${start}`} className="w-full bg-white py-16 lg:py-20">
+          <div className="mx-auto max-w-[1280px] px-6 lg:px-8">
+            <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
+              {run.map((s, j) => <PhotoTile key={j} s={s} />)}
+            </div>
+          </div>
+        </section>
+      )
       continue
     }
     out.push(
