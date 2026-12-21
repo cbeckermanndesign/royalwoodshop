@@ -17,7 +17,7 @@ const OUTLINE_SM = 'mt-4 inline-block rounded-lg border border-gray-300 px-5 py-
 const PANEL_BUTTON = 'mt-2 w-fit rounded-lg border border-royal-blue bg-royal-blue px-6 py-3 font-sans text-sm text-white transition-colors hover:border-royal-blue-dark hover:bg-royal-blue-dark'
 
 function Button({ button, className }) {
-  const external = /^https?:\/\//.test(button.href)
+  const external = /^(https?:|tel:)/.test(button.href)
   const cls = className ?? WHITE_BUTTON
   return external
     ? <a href={button.href} className={cls}>{button.label}</a>
@@ -49,6 +49,77 @@ function Rich({ text, linkClass = 'underline hover:opacity-80', spaced = false }
   }
   if (last < text.length) pushText(text.slice(last))
   return <>{out}</>
+}
+
+function Breadcrumb({ crumbs }) {
+  return (
+    <nav aria-label="Breadcrumb" className="font-sans text-sm text-gray-500">
+      {crumbs.map((b, i) => (
+        <span key={`${b.label}-${i}`}>
+          {i > 0 && <span className="mx-2 text-gray-300">/</span>}
+          {i === crumbs.length - 1
+            ? <span className="text-gray-700">{b.label}</span>
+            : b.href
+              ? <Link to={b.href} className="transition-colors hover:text-royal-blue">{b.label}</Link>
+              : <span>{b.label}</span>}
+        </span>
+      ))}
+    </nav>
+  )
+}
+
+/* Light hero with the text in one column and the enquiry form beside it, the list of services below the intro. */
+function formHero(s, slots) {
+  return (
+    <section className="w-full border-b border-gray-100 bg-[#fbfbfb] pt-12 pb-16 lg:pt-16 lg:pb-24">
+      <div className="mx-auto max-w-[1280px] px-6 lg:px-8">
+        {s.breadcrumb && <Breadcrumb crumbs={s.breadcrumb} />}
+        <div className="mt-5 grid grid-cols-1 gap-10 lg:grid-cols-[1fr_minmax(0,420px)] lg:gap-16">
+          <div className="flex flex-col">
+            {s.eyebrow && <p className="font-sans text-sm font-bold tracking-wide text-royal-blue uppercase">{s.eyebrow}</p>}
+            <h1 className="mt-4 font-serif text-3xl leading-tight font-bold text-royal-blue lg:text-[44px]">{s.heading}</h1>
+            {s.text && <p className="mt-4 max-w-[620px] font-sans text-lg leading-relaxed text-gray-600">{s.text}</p>}
+            {s.columnHeading && <h2 className="mt-10 mb-7 font-serif text-2xl font-bold text-[#24140d] lg:mt-12 lg:text-[30px]">{s.columnHeading}</h2>}
+            {s.items.map((it, i) => (
+              <div key={i} className="flex flex-col gap-3 pb-7">
+                <p className="font-serif text-xl font-bold text-royal-blue">{it.title}</p>
+                <p className="font-sans text-base leading-relaxed text-gray-600 lg:text-lg">{it.body}</p>
+              </div>
+            ))}
+            {s.more && (
+              <div className="flex flex-col gap-3 border-t border-gray-200 pt-7">
+                <p className="font-serif text-xl font-bold text-royal-blue">{s.more.title}</p>
+                <p className="font-sans text-base leading-relaxed text-gray-600 lg:text-lg">
+                  <Rich text={s.more.body} linkClass="text-royal-blue underline" spaced />
+                </p>
+                <Link to={s.more.link.href} className="mt-1 inline-flex w-fit items-center gap-1.5 font-sans text-sm font-medium text-royal-blue hover:underline">
+                  {s.more.link.label}
+                  <span aria-hidden>&rarr;</span>
+                </Link>
+              </div>
+            )}
+          </div>
+          <div className="lg:sticky lg:top-8 lg:self-start">{slots?.[s.sideSlot]}</div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/* A blue band with a headline and a large phone button on the right. */
+function priceSection(s) {
+  return (
+    <section className="w-full bg-royal-blue py-16 lg:py-20">
+      <div className="mx-auto grid max-w-[1280px] grid-cols-1 items-center gap-10 px-6 lg:grid-cols-[1fr_auto] lg:gap-16 lg:px-8">
+        <div className="flex flex-col gap-4">
+          {s.eyebrow && <p className="font-sans text-sm font-bold tracking-wide text-white/60 uppercase">{s.eyebrow}</p>}
+          <h2 className="max-w-[680px] font-serif text-2xl leading-snug font-bold text-white lg:text-[32px]">{s.heading}</h2>
+          <p className="font-sans text-base text-white/80">{s.text}</p>
+        </div>
+        <Button button={s.button} className="shrink-0 rounded-lg bg-white px-7 py-4 text-center font-sans text-lg font-medium text-royal-blue transition-colors hover:bg-parchment" />
+      </div>
+    </section>
+  )
 }
 
 /* Blue hero with the photo on the right (the service pages). */
@@ -179,8 +250,8 @@ function StatCards({ s }) {
 
 /* Sections drawn one at a time, each in its own block. */
 const SECTIONS = {
-  hero: (s) => (
-    s.size === 'split' ? splitHero(s) : s.size === 'index' ? (
+  hero: (s, slots) => (
+    s.size === 'form' ? formHero(s, slots) : s.size === 'split' ? splitHero(s) : s.size === 'index' ? (
       <section className="w-full bg-[#fbfbfb] py-16 lg:py-20">
         <div className="mx-auto flex max-w-[1280px] flex-col gap-6 px-6 lg:px-8">
           <h1 className="font-serif text-3xl font-bold text-royal-blue lg:text-[36px]">{s.heading}</h1>
@@ -219,7 +290,7 @@ const SECTIONS = {
     )
   ),
 
-  text: (s, slots) => s.layout === 'reasons' ? reasonsSection(s, slots) : (
+  text: (s, slots) => s.layout === 'reasons' ? reasonsSection(s, slots) : s.layout === 'price' ? priceSection(s) : (
     <section className="w-full bg-white py-12 lg:py-16">
       <div className="mx-auto flex max-w-[1280px] flex-col gap-4 px-6 lg:px-8">
         {s.heading && <h2 className="font-serif text-2xl font-bold text-[#24140d]">{s.heading}</h2>}

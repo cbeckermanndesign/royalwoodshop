@@ -83,6 +83,7 @@ class Checker {
     }
     if (!isPlainObject(v)) return this.fail(path, 'must be an object with label and href')
     this.string(v.label, `${path}.label`, { max: LIMITS.label, min: 1 })
+    if (typeof v.href === 'string' && /^tel:[+0-9-]+$/.test(v.href)) return
     this.href(v.href, `${path}.href`)
   }
 
@@ -108,12 +109,28 @@ const FIELDS = {
     if (s.button !== undefined) c.button(s.button, 'button', { required: false })
     if (s.imageKey !== undefined) c.imageKey(s.imageKey, 'imageKey')
     if (s.breadcrumb !== undefined) c.list(s.breadcrumb, 'breadcrumb', { min: 1, max: 4, item: (b, path) => (b && b.href === undefined ? c.string(b.label, `${path}.label`, { max: LIMITS.label, min: 1 }) : c.button(b, path)) })
-    if (s.size !== undefined && !['standard', 'large', 'index', 'split'].includes(s.size)) c.fail('size', 'must be standard, large, index or split')
+    if (s.size !== undefined && !['standard', 'large', 'index', 'split', 'form'].includes(s.size)) c.fail('size', 'must be standard, large, index, split or form')
+    if (s.size === 'form') {
+      c.string(s.columnHeading, 'columnHeading', { max: LIMITS.heading, min: 1 })
+      c.list(s.items, 'items', { min: 1, max: 10, item: (it, path) => { if (!isPlainObject(it)) return c.fail(path, 'must be an object'); c.string(it.title, `${path}.title`, { max: LIMITS.heading, min: 1 }); c.string(it.body, `${path}.body`, { max: 600, min: 1 }) } })
+      if (s.more !== undefined) {
+        if (!isPlainObject(s.more)) c.fail('more', 'must be an object')
+        else { c.string(s.more.title, 'more.title', { max: LIMITS.heading, min: 1 }); c.string(s.more.body, 'more.body', { max: 600, min: 1 }); checkRich(s.more.body, 'more.body', c); c.button(s.more.link, 'more.link') }
+      }
+      if (s.sideSlot !== 'enquiry-form') c.fail('sideSlot', 'must be enquiry-form')
+    }
     if (s.eyebrow !== undefined) c.string(s.eyebrow, 'eyebrow', { max: LIMITS.heading, min: 1 })
     if (s.textWidth !== undefined && !['standard', 'narrow'].includes(s.textWidth)) c.fail('textWidth', 'must be standard or narrow')
   },
   text(s, c) {
-    if (s.layout !== undefined && !['plain', 'card', 'tile', 'checklist', 'letter-index', 'definitions', 'tip', 'photo-tile', 'link-card', 'reasons'].includes(s.layout)) c.fail('layout', 'must be plain, card, tile, checklist, letter-index, definitions, tip, photo-tile, link-card or reasons')
+    if (s.layout !== undefined && !['plain', 'card', 'tile', 'checklist', 'letter-index', 'definitions', 'tip', 'photo-tile', 'link-card', 'reasons', 'price'].includes(s.layout)) c.fail('layout', 'must be plain, card, tile, checklist, letter-index, definitions, tip, photo-tile, link-card, reasons or price')
+    if (s.layout === 'price') {
+      c.string(s.eyebrow, 'eyebrow', { max: LIMITS.heading, required: false })
+      c.string(s.heading, 'heading', { max: LIMITS.heading, min: 1 })
+      c.string(s.text, 'text', { max: LIMITS.text, min: 1 })
+      c.button(s.button, 'button')
+      return
+    }
     if (s.layout === 'reasons') {
       c.string(s.heading, 'heading', { max: LIMITS.heading, required: false })
       c.list(s.items, 'items', { min: 1, max: 10, item: (it, path) => { if (!isPlainObject(it)) return c.fail(path, 'must be an object'); c.string(it.title, `${path}.title`, { max: LIMITS.heading, min: 1 }); c.string(it.body, `${path}.body`, { max: 600, min: 1 }) } })
@@ -278,8 +295,8 @@ export function validateSections(sections) {
 
 /* Fields each type allows, besides `type`. Derived from the FIELDS checks above. */
 const FIELD_NAMES = {
-  hero: ['heading', 'text', 'button', 'imageKey', 'breadcrumb', 'size', 'eyebrow', 'textWidth', 'alt'],
-  text: ['heading', 'paragraphs', 'layout', 'band', 'letter', 'items', 'anchor', 'imageKey', 'alt', 'link', 'callout', 'sideSlot'],
+  hero: ['heading', 'text', 'button', 'imageKey', 'breadcrumb', 'size', 'eyebrow', 'textWidth', 'alt', 'columnHeading', 'items', 'more', 'sideSlot'],
+  text: ['heading', 'paragraphs', 'layout', 'band', 'letter', 'items', 'anchor', 'imageKey', 'alt', 'link', 'callout', 'sideSlot', 'eyebrow', 'text', 'button'],
   image_text: ['heading', 'imageKey', 'alt', 'imageSide', 'paragraphs'],
   product_cards: ['heading', 'productCodes'],
   cta: ['heading', 'text', 'buttons', 'tone', 'layout', 'note', 'band'],
