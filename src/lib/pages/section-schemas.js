@@ -109,7 +109,16 @@ const FIELDS = {
     if (s.button !== undefined) c.button(s.button, 'button', { required: false })
     if (s.imageKey !== undefined) c.imageKey(s.imageKey, 'imageKey')
     if (s.breadcrumb !== undefined) c.list(s.breadcrumb, 'breadcrumb', { min: 1, max: 4, item: (b, path) => (b && b.href === undefined ? c.string(b.label, `${path}.label`, { max: LIMITS.label, min: 1 }) : c.button(b, path)) })
-    if (s.size !== undefined && !['standard', 'large', 'index', 'split', 'form', 'aside', 'contact'].includes(s.size)) c.fail('size', 'must be standard, large, index, split, form, aside or contact')
+    if (s.size !== undefined && !['standard', 'large', 'index', 'split', 'form', 'aside', 'contact', 'areas'].includes(s.size)) c.fail('size', 'must be standard, large, index, split, form, aside, contact or areas')
+    if (s.size === 'areas') {
+      c.string(s.heading, 'heading', { max: LIMITS.heading, min: 1 })
+      c.string(s.text, 'text', { max: LIMITS.text, min: 1 })
+      c.button(s.button, 'button')
+      c.string(s.areasLabel, 'areasLabel', { max: LIMITS.heading, min: 1 })
+      c.list(s.areas, 'areas', { min: 1, max: 12, item: (a, p) => c.string(a, p, { max: LIMITS.label, min: 1 }) })
+      if (s.extra !== undefined) c.string(s.extra, 'extra', { max: LIMITS.label, min: 1 })
+      if (s.note !== undefined) c.string(s.note, 'note', { max: LIMITS.text, min: 1 })
+    }
     if (s.size === 'contact') {
       c.string(s.heading, 'heading', { max: LIMITS.heading, min: 1 })
       c.string(s.text, 'text', { max: LIMITS.text, min: 1 })
@@ -136,7 +145,22 @@ const FIELDS = {
     if (s.textWidth !== undefined && !['standard', 'narrow'].includes(s.textWidth)) c.fail('textWidth', 'must be standard or narrow')
   },
   text(s, c) {
-    if (s.layout !== undefined && !['plain', 'card', 'tile', 'checklist', 'letter-index', 'definitions', 'tip', 'photo-tile', 'link-card', 'reasons', 'price', 'list-and-aside', 'steps', 'resources-band', 'value-card'].includes(s.layout)) c.fail('layout', 'must be plain, card, tile, checklist, letter-index, definitions, tip, photo-tile, link-card, reasons, price, list-and-aside, steps, resources-band or value-card')
+    if (s.layout !== undefined && !['plain', 'card', 'tile', 'checklist', 'letter-index', 'definitions', 'tip', 'photo-tile', 'link-card', 'reasons', 'price', 'list-and-aside', 'steps', 'resources-band', 'value-card', 'promises', 'quote'].includes(s.layout)) c.fail('layout', 'must be plain, card, tile, checklist, letter-index, definitions, tip, photo-tile, link-card, reasons, price, list-and-aside, steps, resources-band, value-card, promises or quote')
+    if (s.layout === 'promises') {
+      c.list(s.items, 'items', { min: 1, max: 6, item: (it, p) => {
+        if (!isPlainObject(it)) return c.fail(p, 'must be an object')
+        if (!['tag', 'shield', 'clipboard', 'truck'].includes(it.icon)) c.fail(`${p}.icon`, 'must be tag, shield, clipboard or truck')
+        c.string(it.title, `${p}.title`, { max: LIMITS.heading, min: 1 })
+        c.string(it.body, `${p}.body`, { max: LIMITS.text, min: 1 })
+      } })
+      return
+    }
+    if (s.layout === 'quote') {
+      c.string(s.heading, 'heading', { max: LIMITS.heading, min: 1 })
+      c.string(s.text, 'text', { max: LIMITS.text, min: 1 })
+      checkRich(s.text, 'text', c)
+      return
+    }
     if (s.layout === 'value-card') {
       c.string(s.heading, 'heading', { max: LIMITS.heading, min: 1 })
       c.list(s.paragraphs, 'paragraphs', { min: 1, max: 1, item: (p, path) => c.string(p, path, { max: LIMITS.paragraph, min: 1 }) })
@@ -348,7 +372,7 @@ export function validateSections(sections) {
 
 /* Fields each type allows, besides `type`. Derived from the FIELDS checks above. */
 const FIELD_NAMES = {
-  hero: ['heading', 'text', 'button', 'imageKey', 'breadcrumb', 'size', 'eyebrow', 'textWidth', 'alt', 'columnHeading', 'items', 'more', 'sideSlot', 'card', 'details'],
+  hero: ['heading', 'text', 'button', 'imageKey', 'breadcrumb', 'size', 'eyebrow', 'textWidth', 'alt', 'columnHeading', 'items', 'more', 'sideSlot', 'card', 'details', 'areasLabel', 'areas', 'extra', 'note'],
   text: ['heading', 'paragraphs', 'layout', 'band', 'letter', 'items', 'anchor', 'imageKey', 'alt', 'link', 'callout', 'sideSlot', 'eyebrow', 'text', 'button', 'note', 'aside', 'pairs'],
   image_text: ['heading', 'imageKey', 'alt', 'imageSide', 'paragraphs'],
   product_cards: ['heading', 'productCodes'],

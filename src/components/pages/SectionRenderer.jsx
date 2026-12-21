@@ -256,6 +256,101 @@ function listAside(s) {
   )
 }
 
+/* Hero for the delivery page: the answer (where we deliver) beside the headline. */
+function areasHero(s) {
+  return (
+    <section className="w-full bg-white py-16 lg:py-24">
+      <div className="mx-auto max-w-[1280px] px-6 lg:px-8">
+        {s.breadcrumb && <Breadcrumb crumbs={s.breadcrumb} />}
+        <div className="mt-6 grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,460px)_1fr] lg:gap-20">
+          <div className="flex flex-col gap-6">
+            <h1 className="font-serif text-3xl leading-tight font-bold text-royal-blue lg:text-[44px]">{s.heading}</h1>
+            <p className="font-sans text-lg leading-relaxed text-gray-600">{s.text}</p>
+            <Button button={s.button} className="w-fit rounded-lg bg-royal-blue px-6 py-3.5 font-sans text-base font-medium text-white transition-colors hover:bg-royal-blue-dark" />
+          </div>
+          <div className="flex flex-col gap-4">
+            <p className="font-sans text-sm font-bold tracking-wide text-royal-blue uppercase">{s.areasLabel}</p>
+            <ul className="flex flex-wrap gap-x-3 gap-y-3">
+              {s.areas.map((a) => (
+                <li key={a} className="rounded-lg border border-royal-blue/15 bg-[#fbfbfb] px-5 py-2.5 font-serif text-lg text-[#24140d]">{a}</li>
+              ))}
+              {s.extra && <li className="rounded-lg border border-dashed border-royal-blue/30 px-5 py-2.5 font-sans text-base text-royal-blue">{s.extra}</li>}
+            </ul>
+            {s.note && <p className="pt-2 font-sans text-sm text-gray-500">{s.note}</p>}
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/* Line icons for the promises band (24px grid, currentColor, round joins). */
+function DeliveryIcon({ name }) {
+  const shapes = {
+    tag: (
+      <>
+        <path d="M11.6 2.9H4.5a1.6 1.6 0 0 0-1.6 1.6v7.1c0 .43.17.83.47 1.13l7.2 7.2a1.6 1.6 0 0 0 2.26 0l7.2-7.2a1.6 1.6 0 0 0 0-2.26l-7.2-7.2a1.6 1.6 0 0 0-1.13-.47Z" />
+        <circle cx="7.5" cy="7.5" r="1.3" />
+      </>
+    ),
+    shield: <path d="M12 21.2c4.4-1.9 6.6-5 6.6-9.3V5.8L12 3.2 5.4 5.8v6.1c0 4.3 2.2 7.4 6.6 9.3Z" />,
+    clipboard: (
+      <>
+        <path d="M9.4 4.6H7.6a1.9 1.9 0 0 0-1.9 1.9v12.6a1.9 1.9 0 0 0 1.9 1.9h8.8a1.9 1.9 0 0 0 1.9-1.9V6.5a1.9 1.9 0 0 0-1.9-1.9h-1.8" />
+        <rect x="9.4" y="2.8" width="5.2" height="3.6" rx="1.1" />
+        <path d="M9.5 13.6l1.9 1.9 3.5-3.9" />
+      </>
+    ),
+    truck: (
+      <>
+        <rect x="2.8" y="6.4" width="10" height="9.4" rx="1.4" />
+        <path d="M12.8 9.9h3.4l3.2 3.1v2.8h-6.6" />
+        <circle cx="7.1" cy="18.3" r="1.9" />
+        <circle cx="16.3" cy="18.3" r="1.9" />
+        <path d="M9 18.3h5.4" />
+      </>
+    ),
+  }
+  return (
+    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" aria-hidden className="text-royal-blue" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round">
+      {shapes[name]}
+    </svg>
+  )
+}
+
+/* Four promises across one band, with dividers between them on wide screens. */
+function promisesSection(s) {
+  return (
+    <section className="w-full bg-[#fbfbfb] py-16 lg:py-20">
+      <div className="mx-auto max-w-[1280px] px-6 lg:px-8">
+        <div className="grid grid-cols-1 divide-y divide-gray-100 sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
+          {s.items.map((it) => (
+            <div key={it.title} className="flex flex-col gap-2 py-6 lg:px-7 lg:py-0 lg:first:pl-0 lg:last:pr-0">
+              <DeliveryIcon name={it.icon} />
+              <p className="mt-2 font-serif text-lg leading-snug font-bold text-[#24140d]">{it.title}</p>
+              <p className="font-sans text-sm leading-relaxed text-gray-600">{it.body}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/* A single line worth pulling out, on parchment, with a phone link under it. */
+function quoteSection(s) {
+  return (
+    <section className="w-full bg-parchment py-16 lg:py-20">
+      <div className="mx-auto max-w-[900px] px-6 text-center lg:px-8">
+        <p className="font-serif text-2xl leading-snug font-bold text-royal-blue lg:text-[32px]">{s.heading}</p>
+        <p className="mt-5 font-sans text-base text-gray-600">
+          <Rich text={s.text} linkClass="font-medium text-royal-blue underline" spaced />
+        </p>
+      </div>
+    </section>
+  )
+}
+
 /* A blue band with a headline and a large phone button on the right. */
 function priceSection(s) {
   return (
@@ -401,7 +496,7 @@ function StatCards({ s }) {
 /* Sections drawn one at a time, each in its own block. */
 const SECTIONS = {
   hero: (s, slots) => (
-    s.size === 'contact' ? contactHero(s, slots) : s.size === 'form' ? formHero(s, slots) : s.size === 'aside' ? asideHero(s) : s.size === 'split' ? splitHero(s) : s.size === 'index' ? (
+    s.size === 'areas' ? areasHero(s) : s.size === 'contact' ? contactHero(s, slots) : s.size === 'form' ? formHero(s, slots) : s.size === 'aside' ? asideHero(s) : s.size === 'split' ? splitHero(s) : s.size === 'index' ? (
       <section className="w-full bg-[#fbfbfb] py-16 lg:py-20">
         <div className="mx-auto flex max-w-[1280px] flex-col gap-6 px-6 lg:px-8">
           <h1 className="font-serif text-3xl font-bold text-royal-blue lg:text-[36px]">{s.heading}</h1>
@@ -440,7 +535,7 @@ const SECTIONS = {
     )
   ),
 
-  text: (s, slots) => s.layout === 'reasons' ? reasonsSection(s, slots) : s.layout === 'price' ? priceSection(s) : s.layout === 'list-and-aside' ? listAside(s) : s.layout === 'steps' ? stepsSection(s) : s.layout === 'resources-band' ? resourcesBand(s, slots) : (
+  text: (s, slots) => s.layout === 'reasons' ? reasonsSection(s, slots) : s.layout === 'price' ? priceSection(s) : s.layout === 'list-and-aside' ? listAside(s) : s.layout === 'steps' ? stepsSection(s) : s.layout === 'promises' ? promisesSection(s) : s.layout === 'quote' ? quoteSection(s) : s.layout === 'resources-band' ? resourcesBand(s, slots) : (
     <section className="w-full bg-white py-12 lg:py-16">
       <div className="mx-auto flex max-w-[1280px] flex-col gap-4 px-6 lg:px-8">
         {s.heading && <h2 className="font-serif text-2xl font-bold text-[#24140d]">{s.heading}</h2>}
