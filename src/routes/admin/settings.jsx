@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useLoaderData, useSubmit } from 'react-router'
+import { Link, useLoaderData, useSubmit } from 'react-router'
 import { requireUser } from '../../lib/auth.server'
 import { log } from '../../lib/activity.server'
 import { getSetting, setSetting } from '../../lib/site-settings.server'
@@ -20,8 +20,9 @@ const SWITCHES = {
 }
 
 export async function loader({ request }) {
-  await requireUser(request)
+  const user = await requireUser(request)
   return {
+    isAdmin: user.role === 'admin',
     showWebPrices: (await getSetting(SHOW_WEB_PRICES, 'false')) === 'true',
     showSalePrices: (await getSetting(SHOW_SALE_PRICES, 'false')) === 'true',
   }
@@ -74,13 +75,25 @@ function Switch({ settingKey, on }) {
 }
 
 export default function Settings() {
-  const { showWebPrices, showSalePrices } = useLoaderData()
+  const { showWebPrices, showSalePrices, isAdmin } = useLoaderData()
   return (
     <div className="mx-auto max-w-2xl p-6">
       <h1 className="font-sans text-2xl font-semibold text-gray-900">Settings</h1>
       <div className="mt-6 flex flex-col gap-4">
         <Switch settingKey={SHOW_WEB_PRICES} on={showWebPrices} />
         <Switch settingKey={SHOW_SALE_PRICES} on={showSalePrices} />
+        {isAdmin && (
+          <Link
+            to="/admin/chip/settings"
+            className="flex items-start justify-between gap-6 rounded-lg border border-gray-200 bg-white p-5 transition-colors hover:bg-gray-50"
+          >
+            <div>
+              <p className="font-sans text-sm font-medium text-gray-900">Chip AI</p>
+              <p className="mt-1 font-sans text-sm text-gray-500">Monthly AI spend and limit, and whether Chip is switched on for admin and customers.</p>
+            </div>
+            <span aria-hidden="true" className="mt-0.5 font-sans text-sm text-gray-400">›</span>
+          </Link>
+        )}
       </div>
     </div>
   )
