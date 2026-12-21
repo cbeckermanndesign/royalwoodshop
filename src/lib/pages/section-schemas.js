@@ -100,7 +100,8 @@ const FIELDS = {
     if (s.eyebrow !== undefined) c.string(s.eyebrow, 'eyebrow', { max: LIMITS.heading, min: 1 })
   },
   text(s, c) {
-    if (s.layout !== undefined && !['plain', 'card', 'tile', 'checklist', 'letter-index', 'definitions'].includes(s.layout)) c.fail('layout', 'must be plain, card, tile, checklist, letter-index or definitions')
+    if (s.layout !== undefined && !['plain', 'card', 'tile', 'checklist', 'letter-index', 'definitions', 'tip'].includes(s.layout)) c.fail('layout', 'must be plain, card, tile, checklist, letter-index, definitions or tip')
+    if (s.anchor !== undefined && !/^[a-z0-9-]{1,60}$/.test(s.anchor)) c.fail('anchor', 'must be lowercase letters, digits and hyphens')
     if (s.layout === 'definitions') {
       c.string(s.letter, 'letter', { max: 1, min: 1 })
       c.list(s.items, 'items', {
@@ -122,7 +123,7 @@ const FIELDS = {
     c.string(s.heading, 'heading', { max: LIMITS.heading, required: false })
     if (s.paragraphs === undefined) {
       if (!s.heading) c.fail('paragraphs', 'is required')
-      if (s.layout === 'tile' || s.layout === 'checklist') c.fail('paragraphs', 'is required for this layout')
+      if (s.layout === 'tile' || s.layout === 'checklist' || s.layout === 'tip') c.fail('paragraphs', 'is required for this layout')
     } else {
       c.list(s.paragraphs, 'paragraphs', {
         min: 1, max: 20,
@@ -240,7 +241,7 @@ export function validateSections(sections) {
 /* Fields each type allows, besides `type`. Derived from the FIELDS checks above. */
 const FIELD_NAMES = {
   hero: ['heading', 'text', 'button', 'imageKey', 'breadcrumb', 'size', 'eyebrow'],
-  text: ['heading', 'paragraphs', 'layout', 'band', 'letter', 'items'],
+  text: ['heading', 'paragraphs', 'layout', 'band', 'letter', 'items', 'anchor'],
   image_text: ['heading', 'imageKey', 'alt', 'imageSide', 'paragraphs'],
   product_cards: ['heading', 'productCodes'],
   cta: ['heading', 'text', 'buttons', 'tone', 'layout', 'note', 'band'],

@@ -238,6 +238,7 @@ const SECTIONS = {
 function bandOf(s) {
   if (s.type === 'text' && s.layout === 'card') return 'cards'
   if (s.type === 'text' && (s.layout === 'letter-index' || s.layout === 'definitions')) return 'glossary'
+  if (s.type === 'text' && s.layout === 'tip') return 'tips'
   if (s.band === 'parchment' || s.band === 'white') return s.band
   return null
 }
@@ -397,6 +398,86 @@ function Band({ kind, children }) {
   )
 }
 
+/* Installation tips: a jump-link sidebar beside the tips, as on the original page. */
+function TipIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden className="shrink-0 text-royal-blue" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="10" />
+      <path d="M12 16v-4" />
+      <path d="M12 8h.01" />
+    </svg>
+  )
+}
+
+/* One block of tip text: bullet lines, a bold lead-in (paragraphs that start with **), or plain text. */
+function TipBlock({ text }) {
+  const lines = text.split('\n')
+  if (lines.every((l) => l.startsWith('•'))) {
+    return (
+      <ul className="flex flex-col gap-1.5 pl-1">
+        {lines.map((l, j) => (
+          <li key={j} className="flex items-start gap-2 font-sans text-sm leading-relaxed text-gray-600">
+            <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-royal-blue" />
+            <span>{l.replace(/^•\s*/, '')}</span>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+  if (text.startsWith('**')) {
+    const parts = text.split(/\*\*(.+?)\*\*/)
+    return (
+      <p className="font-sans text-sm leading-relaxed text-gray-600">
+        {parts.map((part, i) => (i % 2 === 1 ? <span key={i} className="font-bold text-[#24140d]">{part}</span> : part))}
+      </p>
+    )
+  }
+  return <p className="font-sans text-sm leading-relaxed text-gray-600">{text}</p>
+}
+
+function slugOf(heading) {
+  return heading.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+}
+
+function tipsSection(run) {
+  return (
+    <section className="w-full bg-white py-16 lg:py-20">
+      <div className="mx-auto max-w-[1280px] px-6 lg:px-8">
+        <div className="grid grid-cols-1 gap-12 lg:grid-cols-[220px_1fr] lg:gap-16">
+          <nav aria-label="Jump to section" className="hidden lg:block">
+            <ul className="sticky top-28 flex flex-col gap-1">
+              {run.map((s) => (
+                <li key={s.heading}>
+                  <a href={`#${s.anchor ?? slugOf(s.heading)}`} className="block rounded-lg px-3 py-2 font-body text-sm text-gray-500 transition-colors hover:bg-parchment hover:text-royal-blue">
+                    {s.heading}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <div className="flex flex-col gap-12">
+            {run.map((s, i) => (
+              <article key={s.heading} id={s.anchor ?? slugOf(s.heading)} className={`flex flex-col gap-4 ${i > 0 ? 'border-t border-gray-100 pt-12' : ''}`}>
+                <div className="flex items-start gap-3">
+                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-royal-blue/8">
+                    <TipIcon />
+                  </span>
+                  <h2 className="font-serif text-xl font-bold text-[#24140d] lg:text-2xl">{s.heading}</h2>
+                </div>
+                <div className="pl-11">
+                  <div className="flex flex-col gap-4">
+                    {s.paragraphs.map((p, j) => <TipBlock key={j} text={p} />)}
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 export default function SectionRenderer({ sections }) {
   const out = []
   let i = 0
@@ -412,6 +493,10 @@ export default function SectionRenderer({ sections }) {
     const start = i
     const run = []
     while (i < sections.length && bandOf(sections[i]) === band) { run.push(sections[i]); i++ }
+    if (band === 'tips') {
+      out.push(<div key={`tips-${start}`}>{tipsSection(run)}</div>)
+      continue
+    }
     out.push(
       <Band key={`band-${start}`} kind={band}>
         {band === 'cards'
