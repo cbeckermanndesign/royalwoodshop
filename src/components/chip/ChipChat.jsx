@@ -130,7 +130,7 @@ export default function ChipChat() {
                     {m.tools.map((name, j) => (
                       <p key={j} className="text-xs text-gray-400">{TOOL_LABELS[name] ?? name}…</p>
                     ))}
-                    {m.text && <p className="whitespace-pre-wrap text-gray-800">{m.text}</p>}
+                    {m.text && <p className="whitespace-pre-wrap text-gray-800"><ChipText text={m.text} /></p>}
                     {m.drafts.map((d) => <DraftCard key={d.previewUrl} draft={d} onRevise={() => inputRef.current?.focus()} />)}
                     {busy && i === messages.length - 1 && !m.text && m.tools.length === 0 && <p className="text-gray-400">Thinking…</p>}
                   </div>
@@ -156,6 +156,19 @@ export default function ChipChat() {
       )}
     </div>
   )
+}
+
+/**
+ * Shows Chip's reply. Only **bold** and `code` are formatted; everything else is
+ * plain text. React escapes the text, so the reply can never inject HTML.
+ */
+function ChipText({ text }) {
+  const parts = text.split(/(\*\*[^*\n]+\*\*|`[^`\n]+`)/g)
+  return parts.map((part, i) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) return <strong key={i} className="font-semibold">{part.slice(2, -2)}</strong>
+    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) return <code key={i} className="rounded bg-gray-100 px-1 py-0.5 font-mono text-[0.85em]">{part.slice(1, -1)}</code>
+    return part
+  })
 }
 
 /** The finish card: a finished draft with Publish, Discard and Ask Chip to revise. */
