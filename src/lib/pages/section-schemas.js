@@ -97,15 +97,21 @@ const FIELDS = {
     if (s.imageKey !== undefined) c.imageKey(s.imageKey, 'imageKey')
     if (s.breadcrumb !== undefined) c.list(s.breadcrumb, 'breadcrumb', { min: 1, max: 4, item: (b, path) => c.button(b, path) })
     if (s.size !== undefined && !['standard', 'large'].includes(s.size)) c.fail('size', 'must be standard or large')
+    if (s.eyebrow !== undefined) c.string(s.eyebrow, 'eyebrow', { max: LIMITS.heading, min: 1 })
   },
   text(s, c) {
-    if (s.layout !== undefined && !['plain', 'card'].includes(s.layout)) c.fail('layout', 'must be plain or card')
-    if (s.band !== undefined && s.band !== 'parchment') c.fail('band', 'must be parchment')
+    if (s.layout !== undefined && !['plain', 'card', 'tile', 'checklist'].includes(s.layout)) c.fail('layout', 'must be plain, card, tile or checklist')
+    if (s.band !== undefined && !['parchment', 'white'].includes(s.band)) c.fail('band', 'must be parchment or white')
     c.string(s.heading, 'heading', { max: LIMITS.heading, required: false })
-    c.list(s.paragraphs, 'paragraphs', {
-      min: 1, max: 20,
-      item: (p, path) => c.string(p, path, { max: LIMITS.paragraph, min: 1 }),
-    })
+    if (s.paragraphs === undefined) {
+      if (!s.heading) c.fail('paragraphs', 'is required')
+      if (s.layout === 'tile' || s.layout === 'checklist') c.fail('paragraphs', 'is required for this layout')
+    } else {
+      c.list(s.paragraphs, 'paragraphs', {
+        min: 1, max: 20,
+        item: (p, path) => c.string(p, path, { max: LIMITS.paragraph, min: 1 }),
+      })
+    }
   },
   image_text(s, c) {
     c.string(s.heading, 'heading', { max: LIMITS.heading, required: false })
@@ -129,6 +135,9 @@ const FIELDS = {
     c.string(s.text, 'text', { max: LIMITS.text, required: false })
     c.list(s.buttons, 'buttons', { min: 1, max: 2, item: (b, path) => c.button(b, path) })
     if (s.tone !== undefined && !['blue', 'parchment'].includes(s.tone)) c.fail('tone', 'must be blue or parchment')
+    if (s.layout !== undefined && s.layout !== 'panel') c.fail('layout', 'must be panel')
+    if (s.note !== undefined) c.string(s.note, 'note', { max: LIMITS.text, min: 1 })
+    if (s.band !== undefined && s.band !== 'parchment') c.fail('band', 'must be parchment')
   },
   faq(s, c) {
     c.string(s.heading, 'heading', { max: LIMITS.heading, required: false })
@@ -213,11 +222,11 @@ export function validateSections(sections) {
 
 /* Fields each type allows, besides `type`. Derived from the FIELDS checks above. */
 const FIELD_NAMES = {
-  hero: ['heading', 'text', 'button', 'imageKey', 'breadcrumb', 'size'],
+  hero: ['heading', 'text', 'button', 'imageKey', 'breadcrumb', 'size', 'eyebrow'],
   text: ['heading', 'paragraphs', 'layout', 'band'],
   image_text: ['heading', 'imageKey', 'alt', 'imageSide', 'paragraphs'],
   product_cards: ['heading', 'productCodes'],
-  cta: ['heading', 'text', 'buttons', 'tone'],
+  cta: ['heading', 'text', 'buttons', 'tone', 'layout', 'note', 'band'],
   faq: ['heading', 'items', 'aside'],
   spec_table: ['heading', 'columns', 'rows', 'band', 'layout'],
   gallery: ['heading', 'images'],

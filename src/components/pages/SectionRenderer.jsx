@@ -14,6 +14,7 @@ const SOLID_LG = 'rounded-lg border border-royal-blue bg-royal-blue px-6 py-3 fo
 const OUTLINE_LG = 'rounded-lg border border-royal-blue px-6 py-3 font-sans text-base font-medium text-royal-blue transition-colors hover:bg-royal-blue hover:text-white'
 const SOLID_SM = 'mt-4 inline-block rounded-lg border border-royal-blue bg-royal-blue px-5 py-2.5 font-sans text-sm font-medium text-white transition-colors hover:border-royal-blue-dark hover:bg-royal-blue-dark'
 const OUTLINE_SM = 'mt-4 inline-block rounded-lg border border-gray-300 px-5 py-2.5 font-sans text-sm font-medium text-gray-700 transition-colors hover:border-royal-blue hover:text-royal-blue'
+const PANEL_BUTTON = 'mt-2 w-fit rounded-lg border border-royal-blue bg-royal-blue px-6 py-3 font-sans text-sm text-white transition-colors hover:border-royal-blue-dark hover:bg-royal-blue-dark'
 
 function Button({ button, className }) {
   const external = /^https?:\/\//.test(button.href)
@@ -76,12 +77,27 @@ function TableBody({ s }) {
   )
 }
 
+/* Figures shown as white cards: large figure, then its label. Same styling as the original statistics. */
+function StatCards({ s }) {
+  return (
+    <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
+      {s.rows.map((row, i) => (
+        <div key={i} className="flex flex-col gap-2 rounded-2xl bg-white p-8 text-center">
+          <p className="font-serif text-3xl font-bold text-royal-blue">{row[0]}</p>
+          <p className="font-sans text-sm leading-relaxed text-gray-600">{row[1]}</p>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 /* Sections drawn one at a time, each in its own block. */
 const SECTIONS = {
   hero: (s) => (
     s.size === 'large' ? (
       <section className="w-full bg-[#fbfbfb] py-16 lg:py-24">
         <div className="mx-auto flex max-w-[1147px] flex-col gap-6 px-6 lg:px-8">
+          {s.eyebrow && <p className="font-sans text-xs font-bold tracking-wide text-royal-blue uppercase">{s.eyebrow}</p>}
           <h1 className="font-serif text-3xl font-bold text-royal-blue lg:text-[36px]">{s.heading}</h1>
           {s.text && <p className="max-w-[760px] font-sans text-lg leading-relaxed text-gray-600">{s.text}</p>}
           {s.button && <Button button={s.button} className={SOLID_LG} />}
@@ -114,7 +130,7 @@ const SECTIONS = {
     <section className="w-full bg-white py-12 lg:py-16">
       <div className="mx-auto flex max-w-[1280px] flex-col gap-4 px-6 lg:px-8">
         {s.heading && <h2 className="font-serif text-2xl font-bold text-[#24140d]">{s.heading}</h2>}
-        <Paragraphs items={s.paragraphs} />
+        {s.paragraphs && <Paragraphs items={s.paragraphs} />}
       </div>
     </section>
   ),
@@ -220,7 +236,7 @@ const SECTIONS = {
 /* Consecutive sections that share a band are drawn inside one band, as on the original pages. */
 function bandOf(s) {
   if (s.type === 'text' && s.layout === 'card') return 'cards'
-  if (s.band === 'parchment') return 'parchment'
+  if (s.band === 'parchment' || s.band === 'white') return s.band
   return null
 }
 
@@ -233,28 +249,92 @@ function CardRow({ s }) {
   ))
 }
 
-/* Figures shown as white cards: large figure, then its label. Same styling as the original statistics. */
-function StatCards({ s }) {
+function Tile({ s }) {
   return (
-    <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
-      {s.rows.map((row, i) => (
-        <div key={i} className="flex flex-col gap-2 rounded-2xl bg-white p-8 text-center">
-          <p className="font-serif text-3xl font-bold text-royal-blue">{row[0]}</p>
-          <p className="font-sans text-sm leading-relaxed text-gray-600">{row[1]}</p>
-        </div>
-      ))}
+    <div className="flex flex-col gap-3 rounded-2xl border border-gray-100 bg-[#fbfbfb] p-6 transition-shadow duration-300 hover:shadow-lg">
+      <p className="font-serif text-lg font-bold text-[#24140d]">{s.heading}</p>
+      <p className="font-sans text-sm leading-relaxed text-gray-600">{s.paragraphs[0]}</p>
     </div>
   )
 }
 
+function Checklist({ s }) {
+  return (
+    <div className="flex flex-col gap-5">
+      <h2 className="font-serif text-2xl font-bold text-royal-blue">{s.heading}</h2>
+      <ul className="flex flex-col gap-4">
+        {s.paragraphs.map((item) => (
+          <li key={item} className="flex items-start gap-3">
+            <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-royal-blue/10 text-royal-blue">
+              <svg width="14" height="14" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M4 10.5l4 4 8-9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </span>
+            <span className="font-sans text-base leading-relaxed text-gray-600">{item}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function Panel({ s }) {
+  return (
+    <div className="flex flex-col gap-5 rounded-2xl border border-royal-blue/20 bg-white p-8">
+      <p className="font-serif text-lg leading-snug font-bold text-[#24140d]">{s.heading}</p>
+      {s.text && <p className="font-sans text-base leading-relaxed text-gray-600">{s.text}</p>}
+      {s.note && <p className="mt-2 font-serif text-base font-bold text-royal-blue">{s.note}</p>}
+      {s.buttons.map((b) => <Button key={b.label} button={b} className={PANEL_BUTTON} />)}
+    </div>
+  )
+}
+
+function StatBand({ s }) {
+  if (s.layout === 'stat-cards') return <StatCards s={s} />
+  return <TableBody s={s} />
+}
+
 function BandItem({ s }) {
-  if (s.type === 'spec_table') return s.layout === 'stat-cards' ? <StatCards s={s} /> : <TableBody s={s} />
+  if (s.type === 'spec_table') return <StatBand s={s} />
+  if (s.type === 'cta') return <Panel s={s} />
   return (
     <div className="flex flex-col gap-3">
       {s.heading && <h2 className="font-serif text-2xl font-bold text-royal-blue">{s.heading}</h2>}
-      {s.paragraphs.map((p, i) => <p key={i} className="font-sans text-base leading-relaxed text-gray-600">{p}</p>)}
+      {(s.paragraphs ?? []).map((p, i) => <p key={i} className="font-sans text-base leading-relaxed text-gray-600">{p}</p>)}
     </div>
   )
+}
+
+/* Lays out one band's sections. Runs of tiles share a grid; a checklist followed by a panel sit side by side. */
+function bandChildren(run, band) {
+  const out = []
+  let i = 0
+  while (i < run.length) {
+    const s = run[i]
+    if (band === 'white' && s.type === 'text' && s.layout === 'tile') {
+      const tiles = []
+      while (i < run.length && run[i].type === 'text' && run[i].layout === 'tile') tiles.push(run[i++])
+      out.push(
+        <div key={`tiles-${i}`} className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+          {tiles.map((t, j) => <Tile key={j} s={t} />)}
+        </div>
+      )
+      continue
+    }
+    if (band === 'parchment' && s.type === 'text' && s.layout === 'checklist' && run[i + 1]?.type === 'cta' && run[i + 1].layout === 'panel') {
+      out.push(
+        <div key={`split-${i}`} className="grid grid-cols-1 gap-12 lg:grid-cols-2">
+          <Checklist s={s} />
+          <Panel s={run[i + 1]} />
+        </div>
+      )
+      i += 2
+      continue
+    }
+    out.push(<BandItem key={`item-${i}`} s={s} />)
+    i++
+  }
+  return out
 }
 
 function Band({ kind, children }) {
@@ -265,8 +345,9 @@ function Band({ kind, children }) {
       </section>
     )
   }
+  const bg = kind === 'white' ? 'bg-white' : 'bg-parchment'
   return (
-    <section className="w-full bg-parchment py-16 lg:py-20">
+    <section className={`w-full ${bg} py-16 lg:py-20`}>
       <div className="mx-auto flex max-w-[1280px] flex-col gap-10 px-6 lg:px-8">{children}</div>
     </section>
   )
@@ -289,9 +370,9 @@ export default function SectionRenderer({ sections }) {
     while (i < sections.length && bandOf(sections[i]) === band) { run.push(sections[i]); i++ }
     out.push(
       <Band key={`band-${start}`} kind={band}>
-        {run.map((s, j) => (band === 'cards'
-          ? <CardRow key={j} s={s} />
-          : <BandItem key={j} s={s} />))}
+        {band === 'cards'
+          ? run.map((s, j) => <CardRow key={j} s={s} />)
+          : bandChildren(run, band)}
       </Band>
     )
   }

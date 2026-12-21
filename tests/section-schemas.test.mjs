@@ -60,3 +60,7 @@ test('a less-than figure in plain text is allowed', () => assert.deepEqual(valid
 test('a greater-than sign in plain text is allowed', () => assert.deepEqual(validateSection({ type: 'text', paragraphs: ['Growth > removals.'] }), []))
 test('stat-cards need exactly two columns', () => bad({ type: 'spec_table', layout: 'stat-cards', columns: ['A', 'B', 'C'], rows: [['1', '2', '3']] }, /exactly 2 columns/))
 test('stat-cards with two columns is accepted', () => assert.deepEqual(validateSection({ type: 'spec_table', layout: 'stat-cards', columns: ['Figure', 'Label'], rows: [['91%', 'Of forest cover']] }), []))
+test('a tile needs paragraphs', () => bad({ type: 'text', layout: 'tile', heading: 'Extensive Inventory' }, /paragraphs.*required/))
+test('a heading-only white band section is allowed', () => assert.deepEqual(validateSection({ type: 'text', band: 'white', heading: 'What Sets Us Apart' }), []))
+test('a checklist needs its items', () => bad({ type: 'text', layout: 'checklist', heading: 'Why us' }, /paragraphs.*required/))
+test('a panel with a note and one button is allowed', () => assert.deepEqual(validateSection({ type: 'cta', layout: 'panel', band: 'parchment', heading: 'Pricing', text: 'Matched.', note: 'Since 1982.', buttons: [{ label: 'Get in Touch', href: '/contact' }] }), []))
