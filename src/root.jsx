@@ -90,7 +90,9 @@ export default function Root() {
   // Pages that render standalone, without the site header, banner or footer.
   // The admin has its own chrome, and the quotation page is a printable
   // document, so wrapping either in the marketing layout is wrong.
-  const isBare = pathname === '/workorder' || pathname.startsWith('/admin')
+  // The draft preview (/admin/pages/:slug/preview/:id) shows the public layout, so staff see the page as visitors will.
+  const isPreview = /^\/admin\/pages\/[^/]+\/preview\//.test(pathname)
+  const isBare = pathname === '/workorder' || (pathname.startsWith('/admin') && !isPreview)
 
   if (isBare) return <Outlet />
 

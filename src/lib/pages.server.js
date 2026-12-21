@@ -125,6 +125,26 @@ export async function saveDraftSections(versionId, sections, seo = {}, userId = 
   })
 }
 
+/** Marks a draft discarded. Discarded drafts stay in the history and are never shown. */
+export async function discardDraft(versionId, userId) {
+  const db = await getDb()
+  return db.transaction(async (tx) => {
+    const [v] = await tx.select().from(pageVersions).where(eq(pageVersions.id, versionId)).for('update')
+    if (!v) throw new Error('No such version')
+    if (v.status !== 'draft') throw new Error(`Only a draft can be discarded (this one is ${v.status})`)
+    const [page] = await tx.select().from(pages).where(eq(pages.id, v.pageId))
+    const [out] = await tx.update(pageVersions).set({ status: 'discarded' }).where(eq(pageVersions.id, v.id)).returning()
+    await logIn(tx, userId, 'page.draft_discarded', { entityId: page.id, entityLabel: page.title, details: { version: v.versionNo } })
+    return out
+  })
+}
+
+export async function getPage(pageId) {
+  const db = await getDb()
+  const [row] = await db.select().from(pages).where(eq(pages.id, pageId))
+  return row ?? null
+}
+
 async function publishIn(tx, versionId, userId) {
   const [v] = await tx.select().from(pageVersions).where(eq(pageVersions.id, versionId))
   if (!v) throw new Error('No such version')

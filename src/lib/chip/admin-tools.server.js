@@ -338,7 +338,7 @@ export async function runAdminTool(name, input = {}, ctx) {
         if (!draft) return fail('There is no draft to finish yet. Make a change first.')
         return {
           ok: true,
-          previewUrl: `/admin/pages/preview/${draft.id}`,
+          previewUrl: `/admin/pages/${page.slug}/preview/${draft.id}`,
           summary: `Draft version ${draft.versionNo} of "${page.title}" has ${draft.sections.length} sections and is ready for review; nothing is live until staff publish it.`,
         }
       }

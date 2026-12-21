@@ -48,7 +48,8 @@ export default [
     route('logs', 'routes/admin/logs.jsx'),
     route('chip/settings', 'routes/admin/chip-settings.jsx'),
     route('chip/message', 'routes/admin/chip-message.jsx'),
-    route('pages/preview/:versionId', 'routes/admin/page-preview.jsx'),
+    route('pages', 'routes/admin/pages.jsx'),
+    route('pages/:slug/history', 'routes/admin/page-history.jsx'),
     route('settings', 'routes/admin/settings.jsx'),
     route('posts', 'routes/admin/posts.jsx'),
     route('inbox', 'routes/admin/inbox.jsx'),
@@ -69,6 +70,7 @@ export default [
     route('export-images', 'routes/admin/export-images.js'),
   ]),
 
+  route('admin/pages/:slug/preview/:versionId', 'routes/admin/page-preview.jsx'),
   route('blog', 'routes/journal.jsx'),
   route('resources', 'routes/resources.jsx'),
   route('resources/downloads', 'routes/downloads.jsx'),

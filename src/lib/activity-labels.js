@@ -9,6 +9,8 @@ export const ACTION_LABEL = {
   'page.draft_created': 'Page draft saved',
   'page.published': 'Page published',
   'page.archived': 'Page archived',
+  'page.draft_updated': 'Page draft changed',
+  'page.draft_discarded': 'Page draft discarded',
   'setup.schema': 'Database created',
   'setup.catalogue': 'Catalogue imported',
   'setup.redirects': 'Redirects loaded',
