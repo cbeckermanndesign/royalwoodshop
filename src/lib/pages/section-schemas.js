@@ -53,7 +53,8 @@ class Checker {
     const t = v.trim()
     if (t.length < min) return this.fail(path, 'is required')
     if (t.length > max) this.fail(path, `must be ${max} characters or fewer`)
-    if (/[<>]/.test(t)) this.fail(path, 'must not contain < or > (no HTML)')
+    // Plain text may contain < and > ("<0.5%"); only tag-like markup is refused.
+    if (/<\/?[a-zA-Z!?]/.test(t)) this.fail(path, 'must not contain HTML tags (no HTML)')
   }
 
   href(v, path) {
@@ -95,8 +96,11 @@ const FIELDS = {
     if (s.button !== undefined) c.button(s.button, 'button', { required: false })
     if (s.imageKey !== undefined) c.imageKey(s.imageKey, 'imageKey')
     if (s.breadcrumb !== undefined) c.list(s.breadcrumb, 'breadcrumb', { min: 1, max: 4, item: (b, path) => c.button(b, path) })
+    if (s.size !== undefined && !['standard', 'large'].includes(s.size)) c.fail('size', 'must be standard or large')
   },
   text(s, c) {
+    if (s.layout !== undefined && !['plain', 'card'].includes(s.layout)) c.fail('layout', 'must be plain or card')
+    if (s.band !== undefined && s.band !== 'parchment') c.fail('band', 'must be parchment')
     c.string(s.heading, 'heading', { max: LIMITS.heading, required: false })
     c.list(s.paragraphs, 'paragraphs', {
       min: 1, max: 20,
@@ -149,6 +153,9 @@ const FIELDS = {
     }
   },
   spec_table(s, c) {
+    if (s.band !== undefined && s.band !== 'parchment') c.fail('band', 'must be parchment')
+    if (s.layout !== undefined && !['table', 'stat-cards'].includes(s.layout)) c.fail('layout', 'must be table or stat-cards')
+    if (s.layout === 'stat-cards' && Array.isArray(s.columns) && s.columns.length !== 2) c.fail('columns', 'stat-cards need exactly 2 columns: figure and label')
     c.string(s.heading, 'heading', { max: LIMITS.heading, required: false })
     c.list(s.columns, 'columns', {
       min: 1, max: 6,
@@ -206,13 +213,13 @@ export function validateSections(sections) {
 
 /* Fields each type allows, besides `type`. Derived from the FIELDS checks above. */
 const FIELD_NAMES = {
-  hero: ['heading', 'text', 'button', 'imageKey', 'breadcrumb'],
-  text: ['heading', 'paragraphs'],
+  hero: ['heading', 'text', 'button', 'imageKey', 'breadcrumb', 'size'],
+  text: ['heading', 'paragraphs', 'layout', 'band'],
   image_text: ['heading', 'imageKey', 'alt', 'imageSide', 'paragraphs'],
   product_cards: ['heading', 'productCodes'],
   cta: ['heading', 'text', 'buttons', 'tone'],
   faq: ['heading', 'items', 'aside'],
-  spec_table: ['heading', 'columns', 'rows'],
+  spec_table: ['heading', 'columns', 'rows', 'band', 'layout'],
   gallery: ['heading', 'images'],
 }
 function fieldNamesFor(type) { return FIELD_NAMES[type] ?? [] }

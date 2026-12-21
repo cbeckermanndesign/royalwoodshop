@@ -56,3 +56,7 @@ test('errors point at the section number', () => {
 
 test('cta accepts two buttons', () => assert.deepEqual(validateSection({ ...valid.cta, buttons: [{ label: 'A', href: '/a' }, { label: 'B', href: '/b' }] }), []))
 test('cta refuses three buttons', () => bad({ ...valid.cta, buttons: [{ label: 'A', href: '/a' }, { label: 'B', href: '/b' }, { label: 'C', href: '/c' }] }, /at most 2/))
+test('a less-than figure in plain text is allowed', () => assert.deepEqual(validateSection({ type: 'text', paragraphs: ['Under <0.5% of forests are harvested.'] }), []))
+test('a greater-than sign in plain text is allowed', () => assert.deepEqual(validateSection({ type: 'text', paragraphs: ['Growth > removals.'] }), []))
+test('stat-cards need exactly two columns', () => bad({ type: 'spec_table', layout: 'stat-cards', columns: ['A', 'B', 'C'], rows: [['1', '2', '3']] }, /exactly 2 columns/))
+test('stat-cards with two columns is accepted', () => assert.deepEqual(validateSection({ type: 'spec_table', layout: 'stat-cards', columns: ['Figure', 'Label'], rows: [['91%', 'Of forest cover']] }), []))
