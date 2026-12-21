@@ -5,10 +5,9 @@ import AboutUs from '../components/AboutUs'
 import ProductsGrid from '../components/ProductsGrid'
 import ShowroomBanner from '../components/ShowroomBanner'
 import Journal from '../components/Journal'
-import { homeContent } from '../lib/pages/home-content'
 
 export default function Home({ content }) {
-  const copy = content ?? homeContent(null)
+  const copy = content
   const { hash, state, key } = useLocation()
   // Nav links pass the target as router state rather than a #hash: a hash makes
   // ScrollRestoration jump straight to it, so the smooth scroll never shows.
