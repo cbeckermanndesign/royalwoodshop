@@ -167,8 +167,9 @@ const SECTIONS = {
       <div className="mx-auto flex max-w-[1280px] flex-col items-center gap-5 px-6 text-center lg:px-8">
         <h2 className="font-serif text-2xl font-bold text-royal-blue lg:text-[30px]">{s.heading}</h2>
         {s.text && <p className="max-w-[560px] font-sans text-base text-gray-600">{s.text}</p>}
-        <div className="flex flex-wrap justify-center gap-4">
-          {s.buttons.map((b, i) => <Button key={b.label} button={b} className={i === 0 ? SOLID_LG : OUTLINE_LG} />)}
+        <div className={`${s.buttons.length === 1 ? 'mt-1 ' : ''}flex flex-wrap justify-center gap-4`}>
+          {/* A single button in the parchment band is outlined, as on the Glossary page. */}
+          {s.buttons.map((b, i) => <Button key={b.label} button={b} className={s.buttons.length === 1 || i > 0 ? OUTLINE_LG : SOLID_LG} />)}
         </div>
       </div>
     </section>
@@ -236,6 +237,7 @@ const SECTIONS = {
 /* Consecutive sections that share a band are drawn inside one band, as on the original pages. */
 function bandOf(s) {
   if (s.type === 'text' && s.layout === 'card') return 'cards'
+  if (s.type === 'text' && (s.layout === 'letter-index' || s.layout === 'definitions')) return 'glossary'
   if (s.band === 'parchment' || s.band === 'white') return s.band
   return null
 }
@@ -337,7 +339,49 @@ function bandChildren(run, band) {
   return out
 }
 
+/* Letter index and term groups, as on the Glossary page. */
+function glossaryChildren(run) {
+  const index = run.filter((s) => s.layout === 'letter-index')
+  const groups = run.filter((s) => s.layout === 'definitions')
+  return (
+    <>
+      {index.map((s, i) => (
+        <div key={`ix-${i}`} className="mb-10 flex flex-wrap gap-2">
+          {s.paragraphs.map((l) => (
+            <a key={l} href={`#letter-${l}`} className="flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 font-body text-sm font-bold text-gray-600 transition-colors hover:border-royal-blue hover:bg-royal-blue hover:text-white">{l}</a>
+          ))}
+        </div>
+      ))}
+      <div className="flex flex-col gap-12">
+        {groups.map((s) => (
+          <div key={s.letter} id={`letter-${s.letter}`}>
+            <div className="mb-6 flex items-center gap-4">
+              <span className="font-serif text-3xl font-bold text-royal-blue">{s.letter}</span>
+              <div className="h-px flex-1 bg-gray-100" />
+            </div>
+            <dl className="grid grid-cols-1 gap-px bg-gray-100 overflow-hidden rounded-2xl border border-gray-100 lg:grid-cols-2">
+              {s.items.map((e) => (
+                <div key={e.term} className="flex flex-col gap-2 bg-white p-6">
+                  <dt className="font-serif text-base font-bold text-[#24140d]">{e.term}</dt>
+                  <dd className="font-sans text-sm leading-relaxed text-gray-600">{e.definition}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        ))}
+      </div>
+    </>
+  )
+}
+
 function Band({ kind, children }) {
+  if (kind === 'glossary') {
+    return (
+      <section className="w-full bg-white py-12 lg:py-16">
+        <div className="mx-auto max-w-[1280px] px-6 lg:px-8">{children}</div>
+      </section>
+    )
+  }
   if (kind === 'cards') {
     return (
       <section className="w-full bg-white py-16 lg:py-20">
@@ -372,7 +416,7 @@ export default function SectionRenderer({ sections }) {
       <Band key={`band-${start}`} kind={band}>
         {band === 'cards'
           ? run.map((s, j) => <CardRow key={j} s={s} />)
-          : bandChildren(run, band)}
+          : band === 'glossary' ? glossaryChildren(run) : bandChildren(run, band)}
       </Band>
     )
   }

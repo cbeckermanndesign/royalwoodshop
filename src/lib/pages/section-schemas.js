@@ -100,7 +100,24 @@ const FIELDS = {
     if (s.eyebrow !== undefined) c.string(s.eyebrow, 'eyebrow', { max: LIMITS.heading, min: 1 })
   },
   text(s, c) {
-    if (s.layout !== undefined && !['plain', 'card', 'tile', 'checklist'].includes(s.layout)) c.fail('layout', 'must be plain, card, tile or checklist')
+    if (s.layout !== undefined && !['plain', 'card', 'tile', 'checklist', 'letter-index', 'definitions'].includes(s.layout)) c.fail('layout', 'must be plain, card, tile, checklist, letter-index or definitions')
+    if (s.layout === 'definitions') {
+      c.string(s.letter, 'letter', { max: 1, min: 1 })
+      c.list(s.items, 'items', {
+        min: 1, max: 40,
+        item: (d, path) => {
+          if (!isPlainObject(d)) return c.fail(path, 'must be an object with term and definition')
+          c.string(d.term, `${path}.term`, { max: LIMITS.heading, min: 1 })
+          c.string(d.definition, `${path}.definition`, { max: LIMITS.paragraph, min: 1 })
+        },
+      })
+      if (s.paragraphs !== undefined || s.heading !== undefined) c.fail('layout', 'definitions take letter and items only')
+      return
+    }
+    if (s.layout === 'letter-index') {
+      c.list(s.paragraphs, 'paragraphs', { min: 1, max: 26, item: (l, path) => c.string(l, path, { max: 1, min: 1 }) })
+      return
+    }
     if (s.band !== undefined && !['parchment', 'white'].includes(s.band)) c.fail('band', 'must be parchment or white')
     c.string(s.heading, 'heading', { max: LIMITS.heading, required: false })
     if (s.paragraphs === undefined) {
@@ -223,7 +240,7 @@ export function validateSections(sections) {
 /* Fields each type allows, besides `type`. Derived from the FIELDS checks above. */
 const FIELD_NAMES = {
   hero: ['heading', 'text', 'button', 'imageKey', 'breadcrumb', 'size', 'eyebrow'],
-  text: ['heading', 'paragraphs', 'layout', 'band'],
+  text: ['heading', 'paragraphs', 'layout', 'band', 'letter', 'items'],
   image_text: ['heading', 'imageKey', 'alt', 'imageSide', 'paragraphs'],
   product_cards: ['heading', 'productCodes'],
   cta: ['heading', 'text', 'buttons', 'tone', 'layout', 'note', 'band'],
