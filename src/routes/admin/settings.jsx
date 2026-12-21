@@ -89,7 +89,7 @@ export default function Settings() {
           >
             <div>
               <p className="font-sans text-sm font-medium text-gray-900">Chip AI</p>
-              <p className="mt-1 font-sans text-sm text-gray-500">Monthly AI spend and limit, and whether Chip is switched on for admin and customers.</p>
+              <p className="mt-1 font-sans text-sm text-gray-500">Monthly AI spend and limit for Chip.</p>
             </div>
             <span aria-hidden="true" className="mt-0.5 font-sans text-sm text-gray-400">›</span>
           </Link>

@@ -22,13 +22,6 @@ export class BudgetExceeded extends Error {
   }
 }
 
-export class ChipDisabled extends Error {
-  constructor(surface) {
-    super(surface === 'customer' ? 'Chip is switched off for customers' : 'Chip is switched off for staff')
-    this.name = 'ChipDisabled'
-  }
-}
-
 const TORONTO = 'America/Toronto'
 
 /** Settings row, created with defaults if it is missing. */
@@ -53,14 +46,12 @@ export async function monthSpendCents() {
 }
 
 /**
- * Throws ChipDisabled if the surface is switched off, or BudgetExceeded if the
- * month's spend plus `estimateCents` (the worst case for the call about to
- * run) would go over the monthly limit.
+ * Throws BudgetExceeded if the month's spend plus `estimateCents` (the worst
+ * case for the call about to run) would go over the monthly limit.
+ * Chip for admin is always on, so there is no on/off check.
  */
 export async function checkBudget({ surface = 'admin', estimateCents = 0 } = {}) {
   const settings = await getSettings()
-  const enabled = surface === 'customer' ? settings.customerEnabled : settings.adminEnabled
-  if (!enabled) throw new ChipDisabled(surface)
   const spent = await monthSpendCents()
   if (spent + estimateCents > settings.monthlyLimitCents) throw new BudgetExceeded()
   return { spentCents: spent, limitCents: settings.monthlyLimitCents }
@@ -110,14 +101,3 @@ export async function setMonthlyLimitCents(cents, userEmail) {
   return before.monthlyLimitCents
 }
 
-/** Switches admin or customer Chip on or off. Returns the previous value. */
-export async function setSurfaceEnabled(surface, on, userEmail) {
-  if (surface !== 'admin' && surface !== 'customer') throw new Error('unknown surface')
-  const db = await getDb()
-  const before = await getSettings()
-  const column = surface === 'customer' ? { customerEnabled: on } : { adminEnabled: on }
-  await db.update(aiSettings)
-    .set({ ...column, updatedBy: userEmail, updatedAt: sql`now()` })
-    .where(eq(aiSettings.id, 1))
-  return surface === 'customer' ? before.customerEnabled : before.adminEnabled
-}
