@@ -1,5 +1,8 @@
+import { useLoaderData } from 'react-router'
 import Home from '../pages/Home'
 import { pageMeta, BASE, SITE } from '../seo'
+import { getLivePage } from '../lib/pages/live.server'
+import { homeContent } from '../lib/pages/home-content'
 
 export const meta = () => pageMeta({
   title: 'Architectural Trim & Interior Doors GTA Ontario',
@@ -24,4 +27,13 @@ export const meta = () => pageMeta({
   },
 })
 
-export default function Route() { return <Home /> }
+/** The words for Home come from the 'home' page when it exists; otherwise the code defaults. */
+export async function loader() {
+  const live = await getLivePage('home')
+  return { content: homeContent(live?.sections) }
+}
+
+export default function Route() {
+  const { content } = useLoaderData()
+  return <Home content={content} />
+}

@@ -26,7 +26,7 @@ function SearchIcon() {
   )
 }
 
-function HeroPanelContent({ showLogo = true }) {
+function HeroPanelContent({ showLogo = true, copy }) {
   return (
     <div className="flex flex-col items-center gap-12 xl:gap-16">
       {showLogo && (
@@ -34,13 +34,13 @@ function HeroPanelContent({ showLogo = true }) {
       )}
       <div className="flex w-full flex-col items-start gap-9">
         <h1 className="max-w-[640px] font-serif text-3xl leading-[1.5] font-bold text-white xl:text-[36px]">
-          Your complete finishing supply partner since 1982
+          {copy.heading}
         </h1>
         <a
           href="#about"
           className="group inline-flex w-fit items-center gap-2 rounded-lg border border-white px-4 py-4 font-sans text-base text-white transition-colors hover:bg-white hover:text-royal-blue"
         >
-          Learn more
+          {copy.button}
           <svg
             width="16"
             height="16"
@@ -274,7 +274,7 @@ function HeroPhoto({ activeIndex }) {
   )
 }
 
-export default function Hero() {
+export default function Hero({ copy }) {
   const { activeIndex, goTo } = useSlideshow()
   const { navCategories: loadedNavCategories = [] } = useRouteLoaderData('root') ?? {}
   const navCategories = loadedNavCategories.length > 0 ? loadedNavCategories : navCatsJson
@@ -324,7 +324,7 @@ export default function Hero() {
           aria-hidden="true"
         />
         <div className="flex flex-col items-center bg-royal-blue px-8 pt-12 pb-16">
-          <HeroPanelContent showLogo={false} />
+          <HeroPanelContent showLogo={false} copy={copy} />
         </div>
         <div className="relative min-h-[320px] w-full overflow-hidden">
           <HeroPhoto activeIndex={activeIndex} />
@@ -444,7 +444,7 @@ export default function Hero() {
                 )}
               </div>
             )}
-            <HeroPanelContent />
+            <HeroPanelContent copy={copy} />
             <SlideIndicators activeIndex={activeIndex} goTo={goTo} className="mt-[120px]" />
           </div>
 

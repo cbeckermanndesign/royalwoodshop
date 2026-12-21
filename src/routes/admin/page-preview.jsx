@@ -3,6 +3,8 @@ import { requireAdmin } from '../../lib/auth.server'
 import { getVersion, getPageBySlug, publishVersion, discardDraft, undoToVersion } from '../../lib/pages.server'
 import { publicPath } from '../../lib/pages/public-paths'
 import SectionRenderer from '../../components/pages/SectionRenderer'
+import Home from '../../pages/Home'
+import { homeContent } from '../../lib/pages/home-content'
 
 /**
  * Preview of one draft, with the public site layout and an admin bar.
@@ -115,7 +117,9 @@ export default function PagePreview() {
           {live && live.id !== version.id && <span className="text-xs text-gray-500">Live: version {live.versionNo}{live.publishedBy ? `, ${live.publishedBy}, ${when(live.publishedAt)}` : ''}</span>}
         </div>
       </div>
-      <SectionRenderer sections={version.sections} />
+      {page.slug === 'home'
+        ? <Home content={homeContent(version.sections)} />
+        : <SectionRenderer sections={version.sections} />}
     </div>
   )
 }

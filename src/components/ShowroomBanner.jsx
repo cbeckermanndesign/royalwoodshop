@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import showroomImg from '../assets/images/showroom-banner.jpg'
 
-export default function ShowroomBanner() {
+export default function ShowroomBanner({ copy }) {
   const sectionRef = useRef(null)
   const imgRef = useRef(null)
 
@@ -32,12 +32,10 @@ export default function ShowroomBanner() {
       <div className="relative mx-auto flex max-w-[783px] flex-col items-center gap-10 px-6 text-center">
         <div className="flex flex-col gap-5">
           <h2 className="font-serif text-3xl font-bold text-white lg:text-[36px]">
-            Visit Our Showroom in East Gwillimbury
+            {copy.heading}
           </h2>
           <p className="font-sans text-xl font-medium text-white">
-            Visit our GTA/York Region showroom, where you&rsquo;ll find over one million feet
-            of millwork and woodworking products in stock and a friendly, knowledgeable team
-            ready to help.
+            {copy.body}
           </p>
         </div>
 
@@ -50,7 +48,7 @@ export default function ShowroomBanner() {
             <path d="M1.5 6.5h13" stroke="currentColor" strokeWidth="1.5" />
             <path d="M4.5 1.5v3M11.5 1.5v3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
           </svg>
-          Plan Your Visit
+          {copy.button}
         </a>
       </div>
     </section>

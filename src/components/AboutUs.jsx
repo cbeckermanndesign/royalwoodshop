@@ -4,7 +4,7 @@ import aboutUsImg from '../assets/images/about-us-cover.png'
 
 const youtubeVideoId = 'K6Qf7NK81Bo'
 
-export default function AboutUs() {
+export default function AboutUs({ copy }) {
   const [playing, setPlaying] = useState(false)
 
   return (
@@ -45,15 +45,15 @@ export default function AboutUs() {
 
         <div className="flex flex-1 flex-col items-start gap-8 lg:max-w-[600px] lg:pt-12">
           <h2 className="font-serif text-3xl font-bold text-royal-blue lg:text-[36px]">
-            About Us
+            {copy.heading}
           </h2>
 
           <div className="flex flex-col gap-6">
             <p className="font-sans text-xl font-medium text-royal-blue">
-              Built for Professionals. Trusted by Homeowners
+              {copy.lead}
             </p>
             <p className="font-sans text-lg leading-relaxed text-gray-600">
-              The Royal Wood Shop Ltd. supplies interior trim, mouldings and doors for high-end renovations and new builds. We carry a large in-stock selection, offer custom millwork, and have a knowledgeable team to help you get it right. That’s why contractors, designers, builders and homeowners who care about detail and quality keep coming back to us.
+              {copy.body}
             </p>
           </div>
 
@@ -72,7 +72,7 @@ export default function AboutUs() {
                   strokeLinejoin="round"
                 />
               </svg>
-              Contact Us
+              {copy.button}
             </Link>
           </div>
         </div>
