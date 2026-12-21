@@ -37,9 +37,9 @@ const [last] = await db.select({ n: pageVersions.versionNo }).from(pageVersions)
   .where(eq(pageVersions.pageId, page.id)).orderBy(desc(pageVersions.versionNo)).limit(1)
 const versionNo = (last?.n ?? 0) + 1
 await db.insert(pageVersions).values({
-  pageId: page.id, versionNo, sections,
+  pageId: page.id, versionNo, sections, status: 'draft', source: 'migration',
   note: `Imported draft from ${file}`, createdBy: 'import script',
 })
-await db.update(pages).set({ updatedAt: sql`now()`, updatedBy: 'import script' }).where(eq(pages.id, page.id))
+await db.update(pages).set({ updatedAt: sql`now()` }).where(eq(pages.id, page.id))
 console.log(`saved draft version ${versionNo} of ${slug}. Live version unchanged.`)
 process.exit(0)

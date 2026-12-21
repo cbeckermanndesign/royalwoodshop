@@ -576,10 +576,8 @@ export const pages = pgTable('pages', {
   slug: varchar('slug', { length: 200 }).notNull().unique(),
   title: varchar('title', { length: 200 }).notNull(),
   status: varchar('status', { length: 12 }).notNull().default('draft'),
-  liveVersionId: integer('live_version_id'),
-  seoTitle: varchar('seo_title', { length: 200 }),
-  seoDescription: varchar('seo_description', { length: 400 }),
-  updatedBy: varchar('updated_by', { length: 254 }),
+  /** The version visitors see. Null until the first publish. */
+  publishedVersionId: integer('published_version_id'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 })
@@ -590,9 +588,17 @@ export const pageVersions = pgTable('page_versions', {
   pageId: integer('page_id').notNull().references(() => pages.id),
   versionNo: integer('version_no').notNull(),
   sections: jsonb('sections').notNull(),
+  seoTitle: varchar('seo_title', { length: 200 }),
+  seoDescription: varchar('seo_description', { length: 400 }),
+  /** draft | published | superseded | discarded */
+  status: varchar('status', { length: 12 }).notNull().default('draft'),
+  /** migration | chip | manual */
+  source: varchar('source', { length: 12 }).notNull().default('manual'),
+  chipConversationId: varchar('chip_conversation_id', { length: 64 }),
   note: varchar('note', { length: 300 }),
   createdBy: varchar('created_by', { length: 254 }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  publishedBy: varchar('published_by', { length: 254 }),
   publishedAt: timestamp('published_at', { withTimezone: true }),
 }, (t) => ({
   pageVersionUnique: uniqueIndex('page_versions_page_version_uq').on(t.pageId, t.versionNo),

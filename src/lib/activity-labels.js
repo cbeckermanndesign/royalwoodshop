@@ -5,6 +5,10 @@
  * type "Article published" and the server has to know which action that is.
  */
 export const ACTION_LABEL = {
+  'page.created': 'Page created',
+  'page.draft_created': 'Page draft saved',
+  'page.published': 'Page published',
+  'page.archived': 'Page archived',
   'setup.schema': 'Database created',
   'setup.catalogue': 'Catalogue imported',
   'setup.redirects': 'Redirects loaded',
