@@ -10,6 +10,7 @@ FROM attributes a
 JOIN (SELECT DISTINCT substring(c.name from '^([0-9]+)')::int AS n FROM categories c WHERE c.name ~ '^[0-9]+" Height$') s ON true
 WHERE a.key = 'height'
 ON CONFLICT (attribute_id, slug) DO NOTHING;
+--> statement-breakpoint
 
 -- 2. Height tick for each product filed under a height sub-category.
 INSERT INTO product_attributes (product_id, attribute_value_id)
@@ -19,6 +20,7 @@ JOIN categories c ON c.id = pc.category_id AND c.name ~ '^[0-9]+" Height$'
 JOIN attributes a ON a.key = 'height'
 JOIN attribute_values av ON av.attribute_id = a.id AND av.slug = substring(c.name from '^([0-9]+)')
 ON CONFLICT DO NOTHING;
+--> statement-breakpoint
 
 -- 3. The number, where the product has none.
 UPDATE products p
@@ -31,10 +33,13 @@ FROM (
   GROUP BY pa.product_id
 ) sub
 WHERE p.id = sub.product_id AND p.height_in IS NULL;
+--> statement-breakpoint
 
 -- 4. Nothing may point at the sub-categories being removed.
 UPDATE products SET primary_category_id = NULL
 WHERE primary_category_id IN (SELECT id FROM categories WHERE name ~ '^[0-9]+" Height$');
+--> statement-breakpoint
 DELETE FROM product_categories
 WHERE category_id IN (SELECT id FROM categories WHERE name ~ '^[0-9]+" Height$');
+--> statement-breakpoint
 DELETE FROM categories WHERE name ~ '^[0-9]+" Height$';
