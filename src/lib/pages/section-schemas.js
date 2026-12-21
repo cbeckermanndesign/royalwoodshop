@@ -136,7 +136,12 @@ const FIELDS = {
     if (s.textWidth !== undefined && !['standard', 'narrow'].includes(s.textWidth)) c.fail('textWidth', 'must be standard or narrow')
   },
   text(s, c) {
-    if (s.layout !== undefined && !['plain', 'card', 'tile', 'checklist', 'letter-index', 'definitions', 'tip', 'photo-tile', 'link-card', 'reasons', 'price', 'list-and-aside', 'steps', 'resources-band'].includes(s.layout)) c.fail('layout', 'must be plain, card, tile, checklist, letter-index, definitions, tip, photo-tile, link-card, reasons, price, list-and-aside, steps or resources-band')
+    if (s.layout !== undefined && !['plain', 'card', 'tile', 'checklist', 'letter-index', 'definitions', 'tip', 'photo-tile', 'link-card', 'reasons', 'price', 'list-and-aside', 'steps', 'resources-band', 'value-card'].includes(s.layout)) c.fail('layout', 'must be plain, card, tile, checklist, letter-index, definitions, tip, photo-tile, link-card, reasons, price, list-and-aside, steps, resources-band or value-card')
+    if (s.layout === 'value-card') {
+      c.string(s.heading, 'heading', { max: LIMITS.heading, min: 1 })
+      c.list(s.paragraphs, 'paragraphs', { min: 1, max: 1, item: (p, path) => c.string(p, path, { max: LIMITS.paragraph, min: 1 }) })
+      return
+    }
     if (s.layout === 'steps') {
       c.list(s.items, 'items', { min: 1, max: 10, item: (it, path) => {
         if (!isPlainObject(it)) return c.fail(path, 'must be an object')
@@ -247,6 +252,7 @@ const FIELDS = {
     })
   },
   cta(s, c) {
+    if (s.eyebrow !== undefined) c.string(s.eyebrow, 'eyebrow', { max: LIMITS.heading, min: 1 })
     c.string(s.heading, 'heading', { max: LIMITS.heading, min: 1 })
     c.string(s.text, 'text', { max: LIMITS.text, required: false })
     c.list(s.buttons, 'buttons', { min: 1, max: 2, item: (b, path) => c.button(b, path) })
@@ -346,7 +352,7 @@ const FIELD_NAMES = {
   text: ['heading', 'paragraphs', 'layout', 'band', 'letter', 'items', 'anchor', 'imageKey', 'alt', 'link', 'callout', 'sideSlot', 'eyebrow', 'text', 'button', 'note', 'aside', 'pairs'],
   image_text: ['heading', 'imageKey', 'alt', 'imageSide', 'paragraphs'],
   product_cards: ['heading', 'productCodes'],
-  cta: ['heading', 'text', 'buttons', 'tone', 'layout', 'note', 'band'],
+  cta: ['heading', 'text', 'buttons', 'tone', 'layout', 'note', 'band', 'eyebrow'],
   faq: ['heading', 'items', 'aside'],
   spec_table: ['heading', 'columns', 'rows', 'band', 'layout'],
   gallery: ['heading', 'images'],

@@ -500,9 +500,10 @@ const SECTIONS = {
   ) : (
     <section className="w-full bg-royal-blue py-16 lg:py-20">
       <div className="mx-auto flex max-w-[1147px] flex-col items-start gap-5 px-6 lg:px-8">
+        {s.eyebrow && <p className="font-sans text-xs font-bold tracking-wide text-white/70 uppercase">{s.eyebrow}</p>}
         <h2 className="font-serif text-2xl font-bold text-white lg:text-3xl">{s.heading}</h2>
         {s.text && <p className="max-w-[640px] font-sans text-base leading-relaxed text-white/80">{s.text}</p>}
-        <div className="flex flex-wrap gap-4">
+        <div className={`${s.buttons.length === 1 && !s.text ? 'mt-2 ' : ''}flex flex-wrap gap-4`}>
           {s.buttons.map((b) => <Button key={b.label} button={b} />)}
         </div>
       </div>
@@ -565,6 +566,7 @@ function bandOf(s) {
   if (s.type === 'text' && s.layout === 'tip') return 'tips'
   if (s.type === 'text' && s.layout === 'photo-tile') return 'photos'
   if (s.type === 'text' && s.layout === 'link-card') return 'links'
+  if (s.type === 'text' && s.layout === 'value-card') return 'values'
   if (s.band === 'parchment' || s.band === 'white') return s.band
   return null
 }
@@ -724,6 +726,17 @@ function Band({ kind, children }) {
   )
 }
 
+/* A numbered value card, as on the Core Values page. */
+function ValueCard({ n, s }) {
+  return (
+    <div className="flex flex-col gap-4 rounded-2xl border border-gray-100 bg-[#fbfbfb] p-8 transition-shadow duration-300 hover:shadow-lg">
+      <span className="font-serif text-sm font-bold text-royal-blue/40">{String(n).padStart(2, '0')}</span>
+      <p className="font-serif text-xl font-bold text-[#24140d]">{s.heading}</p>
+      <p className="font-sans text-base leading-relaxed text-gray-600">{s.paragraphs[0]}</p>
+    </div>
+  )
+}
+
 /* A whole card that links to a page, as on the resources index. */
 function LinkCard({ s }) {
   return (
@@ -868,6 +881,16 @@ export default function SectionRenderer({ sections, slots = {} }) {
         <section key={`links-${start}`} className="w-full bg-white py-16 lg:py-20">
           <div className="mx-auto grid max-w-[1280px] grid-cols-1 gap-6 px-6 sm:grid-cols-2 lg:px-8">
             {run.map((s, j) => <LinkCard key={j} s={s} />)}
+          </div>
+        </section>
+      )
+      continue
+    }
+    if (band === 'values') {
+      out.push(
+        <section key={`values-${start}`} className="w-full bg-white py-16 lg:py-20">
+          <div className="mx-auto grid max-w-[1280px] grid-cols-1 gap-6 px-6 sm:grid-cols-2 lg:px-8">
+            {run.map((s, j) => <ValueCard key={j} n={j + 1} s={s} />)}
           </div>
         </section>
       )
