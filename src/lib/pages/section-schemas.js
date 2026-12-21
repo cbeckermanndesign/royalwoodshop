@@ -24,6 +24,18 @@ export const SECTION_TYPES = [
 
 export const MAX_SECTIONS_PER_PAGE = 30
 
+/* Code blocks a page can show. The form, testimonials and shared lists stay in code;
+   a section can name one to show after it (slotAfter), or beside it (text sideSlot). */
+export const CODE_SLOTS = ['enquiry-form', 'testimonials', 'other-services']
+
+const RICH_HREF = /^(\/[^\s]*|https:\/\/[^\s]+|tel:[+0-9-]+)$/
+/* Links in text are written [label](href). Only pages on this site, https links and tel: numbers. */
+function checkRich(text, path, c) {
+  for (const m of text.matchAll(/\[([^\]]+)\]\(([^)\s]+)\)/g)) {
+    if (!RICH_HREF.test(m[2])) c.fail(path, 'links must go to a page on this site, an https address or a tel: number')
+  }
+}
+
 const LIMITS = {
   heading: 120,
   text: 300,
@@ -95,13 +107,20 @@ const FIELDS = {
     c.string(s.text, 'text', { max: LIMITS.text })
     if (s.button !== undefined) c.button(s.button, 'button', { required: false })
     if (s.imageKey !== undefined) c.imageKey(s.imageKey, 'imageKey')
-    if (s.breadcrumb !== undefined) c.list(s.breadcrumb, 'breadcrumb', { min: 1, max: 4, item: (b, path) => c.button(b, path) })
-    if (s.size !== undefined && !['standard', 'large', 'index'].includes(s.size)) c.fail('size', 'must be standard, large or index')
+    if (s.breadcrumb !== undefined) c.list(s.breadcrumb, 'breadcrumb', { min: 1, max: 4, item: (b, path) => (b && b.href === undefined ? c.string(b.label, `${path}.label`, { max: LIMITS.label, min: 1 }) : c.button(b, path)) })
+    if (s.size !== undefined && !['standard', 'large', 'index', 'split'].includes(s.size)) c.fail('size', 'must be standard, large, index or split')
     if (s.eyebrow !== undefined) c.string(s.eyebrow, 'eyebrow', { max: LIMITS.heading, min: 1 })
     if (s.textWidth !== undefined && !['standard', 'narrow'].includes(s.textWidth)) c.fail('textWidth', 'must be standard or narrow')
   },
   text(s, c) {
-    if (s.layout !== undefined && !['plain', 'card', 'tile', 'checklist', 'letter-index', 'definitions', 'tip', 'photo-tile', 'link-card'].includes(s.layout)) c.fail('layout', 'must be plain, card, tile, checklist, letter-index, definitions, tip, photo-tile or link-card')
+    if (s.layout !== undefined && !['plain', 'card', 'tile', 'checklist', 'letter-index', 'definitions', 'tip', 'photo-tile', 'link-card', 'reasons'].includes(s.layout)) c.fail('layout', 'must be plain, card, tile, checklist, letter-index, definitions, tip, photo-tile, link-card or reasons')
+    if (s.layout === 'reasons') {
+      c.string(s.heading, 'heading', { max: LIMITS.heading, required: false })
+      c.list(s.items, 'items', { min: 1, max: 10, item: (it, path) => { if (!isPlainObject(it)) return c.fail(path, 'must be an object'); c.string(it.title, `${path}.title`, { max: LIMITS.heading, min: 1 }); c.string(it.body, `${path}.body`, { max: 600, min: 1 }) } })
+      if (s.callout !== undefined) { c.string(s.callout, 'callout', { max: LIMITS.text, min: 1 }); checkRich(s.callout, 'callout', c) }
+      if (s.sideSlot !== undefined && s.sideSlot !== 'enquiry-form') c.fail('sideSlot', 'must be enquiry-form')
+      return
+    }
     if (s.layout === 'link-card') {
       c.string(s.heading, 'heading', { max: LIMITS.heading, min: 1 })
       c.list(s.paragraphs, 'paragraphs', { min: 0, max: 1, item: (p, path) => c.string(p, path, { max: LIMITS.paragraph, min: 1 }) })
@@ -167,8 +186,9 @@ const FIELDS = {
     c.string(s.heading, 'heading', { max: LIMITS.heading, min: 1 })
     c.string(s.text, 'text', { max: LIMITS.text, required: false })
     c.list(s.buttons, 'buttons', { min: 1, max: 2, item: (b, path) => c.button(b, path) })
+    if (typeof s.text === 'string') checkRich(s.text, 'text', c)
     if (s.tone !== undefined && !['blue', 'parchment'].includes(s.tone)) c.fail('tone', 'must be blue or parchment')
-    if (s.layout !== undefined && s.layout !== 'panel') c.fail('layout', 'must be panel')
+    if (s.layout !== undefined && !['panel', 'centred'].includes(s.layout)) c.fail('layout', 'must be panel or centred')
     if (s.note !== undefined) c.string(s.note, 'note', { max: LIMITS.text, min: 1 })
     if (s.band !== undefined && s.band !== 'parchment') c.fail('band', 'must be parchment')
   },
@@ -235,7 +255,10 @@ export function validateSection(section, path = 'section') {
     c.fail(`${path}.type`, `must be one of: ${SECTION_TYPES.join(', ')}`)
     return c.errors
   }
-  const allowed = new Set(['type', ...fieldNamesFor(section.type)])
+  const allowed = new Set(['type', 'slotAfter', ...fieldNamesFor(section.type)])
+  if (section.slotAfter !== undefined && !CODE_SLOTS.includes(section.slotAfter)) {
+    c.fail('slotAfter', `must be one of: ${CODE_SLOTS.join(', ')}`)
+  }
   for (const key of Object.keys(section)) {
     if (!allowed.has(key)) c.fail(`${path}.${key}`, 'is not a field of this section type')
   }
@@ -255,8 +278,8 @@ export function validateSections(sections) {
 
 /* Fields each type allows, besides `type`. Derived from the FIELDS checks above. */
 const FIELD_NAMES = {
-  hero: ['heading', 'text', 'button', 'imageKey', 'breadcrumb', 'size', 'eyebrow', 'textWidth'],
-  text: ['heading', 'paragraphs', 'layout', 'band', 'letter', 'items', 'anchor', 'imageKey', 'alt', 'link'],
+  hero: ['heading', 'text', 'button', 'imageKey', 'breadcrumb', 'size', 'eyebrow', 'textWidth', 'alt'],
+  text: ['heading', 'paragraphs', 'layout', 'band', 'letter', 'items', 'anchor', 'imageKey', 'alt', 'link', 'callout', 'sideSlot'],
   image_text: ['heading', 'imageKey', 'alt', 'imageSide', 'paragraphs'],
   product_cards: ['heading', 'productCodes'],
   cta: ['heading', 'text', 'buttons', 'tone', 'layout', 'note', 'band'],

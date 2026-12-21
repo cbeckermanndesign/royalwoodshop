@@ -24,6 +24,92 @@ function Button({ button, className }) {
     : <Link to={button.href} className={cls}>{button.label}</Link>
 }
 
+/* Text with links written [label](href). */
+function Rich({ text, linkClass = 'underline hover:opacity-80', spaced = false }) {
+  const out = []
+  /* Where the original markup had the spaces beside a link as their own text (spaced), keep them apart. */
+  const pushText = (str) => {
+    if (!spaced) return out.push(str)
+    const [, lead, core, trail] = /^(\s*)([\s\S]*?)(\s*)$/.exec(str)
+    if (lead) out.push(lead)
+    if (core) out.push(core)
+    if (trail) out.push(trail)
+  }
+  const re = /\[([^\]]+)\]\(([^)\s]+)\)/g
+  let last = 0
+  let k = 0
+  let m
+  while ((m = re.exec(text)) !== null) {
+    if (m.index > last) pushText(text.slice(last, m.index))
+    const [, label, href] = m
+    out.push(/^(https?:|tel:)/.test(href)
+      ? <a key={k++} href={href} className={linkClass}>{label}</a>
+      : <Link key={k++} to={href} className={linkClass}>{label}</Link>)
+    last = re.lastIndex
+  }
+  if (last < text.length) pushText(text.slice(last))
+  return <>{out}</>
+}
+
+/* Blue hero with the photo on the right (the service pages). */
+function splitHero(s) {
+  const crumbs = s.breadcrumb ?? []
+  return (
+    <section className="w-full bg-royal-blue">
+      <div className="mx-auto grid max-w-[1440px] grid-cols-1 lg:grid-cols-[1fr_42%]">
+        <div className="flex flex-col justify-center gap-5 px-6 py-16 lg:py-24 lg:pl-[max(2rem,calc((100vw-1280px)/2))] lg:pr-14">
+          {crumbs.length > 0 && (
+            <nav aria-label="Breadcrumb" className="font-sans text-sm text-white/70">
+              {crumbs.map((b, i) => (
+                <span key={`${b.label}-${i}`}>
+                  {i > 0 && <span className="mx-2 text-white/40">/</span>}
+                  <span className={i === crumbs.length - 1 ? 'text-white' : undefined}>{b.label}</span>
+                </span>
+              ))}
+            </nav>
+          )}
+          {s.eyebrow && <p className="font-sans text-sm font-bold tracking-wide text-white/70 uppercase">{s.eyebrow}</p>}
+          <h1 className="font-serif text-3xl leading-tight font-bold text-white lg:text-[44px]">{s.heading}</h1>
+          {s.text && <p className="max-w-[540px] font-sans text-lg leading-relaxed text-white/80">{s.text}</p>}
+        </div>
+        {s.imageKey && (
+          <div className="relative min-h-[260px] lg:min-h-[480px]">
+            <img src={src(s.imageKey)} alt={s.alt ?? ''} className="absolute inset-0 h-full w-full object-cover" />
+          </div>
+        )}
+      </div>
+    </section>
+  )
+}
+
+/* Reasons (title and text pairs), with an optional callout and an optional code block beside them. */
+function reasonsSection(s, slots) {
+  const split = Boolean(s.sideSlot)
+  return (
+    <section className="w-full bg-white py-16 lg:py-24">
+      <div className={`mx-auto max-w-[1280px] px-6 lg:px-8 ${split ? 'grid grid-cols-1 gap-12 lg:grid-cols-[1fr_minmax(0,420px)] lg:gap-16' : ''}`}>
+        <div>
+          {s.heading && <h2 className="mb-10 font-serif text-2xl font-bold text-[#24140d] lg:text-[30px]">{s.heading}</h2>}
+          <div className="flex flex-col">
+            {s.items.map((it, i) => (
+              <div key={i} className={`flex flex-col gap-3 py-7 ${i > 0 ? 'border-t border-gray-100' : 'pt-0'}`}>
+                <p className="font-serif text-xl font-bold text-royal-blue">{it.title}</p>
+                <p className="font-sans text-base leading-relaxed text-gray-600 lg:text-lg">{it.body}</p>
+              </div>
+            ))}
+          </div>
+          {s.callout && (
+            <p className="mt-8 rounded-2xl bg-[#fbfbfb] px-6 py-5 font-sans text-base leading-relaxed font-medium text-royal-blue lg:text-lg">
+              <Rich text={s.callout} linkClass="underline" spaced />
+            </p>
+          )}
+        </div>
+        {split && <div className="lg:-mt-8 lg:sticky lg:top-8 lg:self-start">{slots?.[s.sideSlot]}</div>}
+      </div>
+    </section>
+  )
+}
+
 function Paragraphs({ items, lead = false, className = 'max-w-[560px] font-sans text-lg leading-relaxed text-gray-600' }) {
   return items.map((p, i) => (
     <p key={i} className={lead && i === 0 ? 'max-w-[560px] font-sans text-xl font-medium text-royal-blue' : className}>{p}</p>
@@ -94,7 +180,7 @@ function StatCards({ s }) {
 /* Sections drawn one at a time, each in its own block. */
 const SECTIONS = {
   hero: (s) => (
-    s.size === 'index' ? (
+    s.size === 'split' ? splitHero(s) : s.size === 'index' ? (
       <section className="w-full bg-[#fbfbfb] py-16 lg:py-20">
         <div className="mx-auto flex max-w-[1280px] flex-col gap-6 px-6 lg:px-8">
           <h1 className="font-serif text-3xl font-bold text-royal-blue lg:text-[36px]">{s.heading}</h1>
@@ -133,7 +219,7 @@ const SECTIONS = {
     )
   ),
 
-  text: (s) => (
+  text: (s, slots) => s.layout === 'reasons' ? reasonsSection(s, slots) : (
     <section className="w-full bg-white py-12 lg:py-16">
       <div className="mx-auto flex max-w-[1280px] flex-col gap-4 px-6 lg:px-8">
         {s.heading && <h2 className="font-serif text-2xl font-bold text-[#24140d]">{s.heading}</h2>}
@@ -173,10 +259,20 @@ const SECTIONS = {
     <section className="w-full bg-parchment py-14 lg:py-16">
       <div className="mx-auto flex max-w-[1280px] flex-col items-center gap-5 px-6 text-center lg:px-8">
         <h2 className="font-serif text-2xl font-bold text-royal-blue lg:text-[30px]">{s.heading}</h2>
-        {s.text && <p className="max-w-[560px] font-sans text-base text-gray-600">{s.text}</p>}
+        {s.text && <p className="max-w-[560px] font-sans text-base text-gray-600"><Rich text={s.text} /></p>}
         <div className={`${s.buttons.length === 1 ? 'mt-1 ' : ''}flex flex-wrap justify-center gap-4`}>
           {/* A single button in the parchment band is outlined, as on the Glossary page. */}
           {s.buttons.map((b, i) => <Button key={b.label} button={b} className={s.buttons.length === 1 || i > 0 ? OUTLINE_LG : SOLID_LG} />)}
+        </div>
+      </div>
+    </section>
+  ) : s.layout === 'centred' ? (
+    <section className="w-full bg-royal-blue py-14 lg:py-16">
+      <div className="mx-auto flex max-w-[1280px] flex-col items-center gap-6 px-6 text-center lg:px-8">
+        <h2 className="font-serif text-2xl font-bold text-white lg:text-[30px]">{s.heading}</h2>
+        {s.text && <p className="max-w-[560px] font-sans text-base text-white/80"><Rich text={s.text} /></p>}
+        <div className="flex flex-wrap justify-center gap-4">
+          {s.buttons.map((b) => <Button key={b.label} button={b} className="rounded-lg bg-white px-6 py-3.5 font-sans text-base font-medium text-royal-blue transition-colors hover:bg-parchment" />)}
         </div>
       </div>
     </section>
@@ -526,7 +622,7 @@ function tipsSection(run) {
   )
 }
 
-export default function SectionRenderer({ sections }) {
+export default function SectionRenderer({ sections, slots = {} }) {
   const out = []
   let i = 0
   while (i < sections.length) {
@@ -534,7 +630,8 @@ export default function SectionRenderer({ sections }) {
     if (!band) {
       const s = sections[i]
       const draw = SECTIONS[s.type]
-      if (draw) out.push(<div key={i}>{draw(s)}</div>)
+      if (draw) out.push(<div key={i}>{draw(s, slots)}</div>)
+      if (s.slotAfter) out.push(<div key={`slot-${i}`}>{slots[s.slotAfter]}</div>)
       i++
       continue
     }
