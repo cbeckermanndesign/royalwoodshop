@@ -106,6 +106,67 @@ function formHero(s, slots) {
   )
 }
 
+/* Parchment hero: title and text on the left, a small schedule card on the right. */
+function asideHero(s) {
+  return (
+    <section className="w-full bg-parchment py-16 lg:py-20">
+      <div className="mx-auto max-w-[1280px] px-6 lg:px-8">
+        {s.breadcrumb && <Breadcrumb crumbs={s.breadcrumb} />}
+        <div className="mt-6 flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+          <div className="flex flex-col gap-5">
+            <h1 className="max-w-[620px] font-serif text-3xl leading-tight font-bold text-royal-blue lg:text-[44px]">{s.heading}</h1>
+            {s.text && <p className="max-w-[560px] font-sans text-lg leading-relaxed text-gray-600">{s.text}</p>}
+          </div>
+          {s.card && (
+            <div className="shrink-0 rounded-2xl border border-royal-blue/15 bg-white px-6 py-5">
+              <p className="font-sans text-xs font-bold tracking-wide text-royal-blue uppercase">{s.card.eyebrow}</p>
+              <p className="mt-1.5 font-serif text-2xl font-bold text-[#24140d]">{s.card.value}</p>
+              {s.card.text && <p className="mt-1 max-w-[260px] font-sans text-sm text-gray-600">{s.card.text}</p>}
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/* A short list with ticks, and an optional side panel with its own list. */
+function listAside(s) {
+  return (
+    <section className="w-full bg-white py-16 lg:py-20">
+      <div className="mx-auto grid max-w-[1280px] grid-cols-1 gap-12 px-6 lg:grid-cols-[1fr_minmax(0,440px)] lg:gap-20 lg:px-8">
+        <div>
+          <h2 className="mb-8 font-serif text-2xl font-bold text-[#24140d] lg:text-[30px]">{s.heading}</h2>
+          <ul className="grid grid-cols-1 gap-x-10 sm:grid-cols-2">
+            {s.items.map((item) => (
+              <li key={item} className="flex items-center gap-3 border-b border-gray-100 py-3.5 font-sans text-base text-gray-700">
+                <svg viewBox="0 0 20 20" aria-hidden className="h-4 w-4 shrink-0 text-royal-blue" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M4 10.5 8 14.5 16 6" />
+                </svg>
+                {item}
+              </li>
+            ))}
+          </ul>
+          {s.note && <p className="mt-6 font-sans text-base text-gray-600">{s.note}</p>}
+        </div>
+        {s.aside && (
+          <aside className="flex h-fit flex-col gap-5 rounded-2xl bg-[#fbfbfb] p-8">
+            <p className="font-serif text-xl font-bold text-[#24140d]">{s.aside.heading}</p>
+            <ul className="flex flex-col gap-4">
+              {s.aside.items.map((item) => (
+                <li key={item} className="flex items-start gap-3 font-sans text-sm leading-relaxed text-gray-600">
+                  <span aria-hidden className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-royal-blue/50" />
+                  {item}
+                </li>
+              ))}
+            </ul>
+          </aside>
+        )}
+      </div>
+    </section>
+  )
+}
+
 /* A blue band with a headline and a large phone button on the right. */
 function priceSection(s) {
   return (
@@ -251,7 +312,7 @@ function StatCards({ s }) {
 /* Sections drawn one at a time, each in its own block. */
 const SECTIONS = {
   hero: (s, slots) => (
-    s.size === 'form' ? formHero(s, slots) : s.size === 'split' ? splitHero(s) : s.size === 'index' ? (
+    s.size === 'form' ? formHero(s, slots) : s.size === 'aside' ? asideHero(s) : s.size === 'split' ? splitHero(s) : s.size === 'index' ? (
       <section className="w-full bg-[#fbfbfb] py-16 lg:py-20">
         <div className="mx-auto flex max-w-[1280px] flex-col gap-6 px-6 lg:px-8">
           <h1 className="font-serif text-3xl font-bold text-royal-blue lg:text-[36px]">{s.heading}</h1>
@@ -290,7 +351,7 @@ const SECTIONS = {
     )
   ),
 
-  text: (s, slots) => s.layout === 'reasons' ? reasonsSection(s, slots) : s.layout === 'price' ? priceSection(s) : (
+  text: (s, slots) => s.layout === 'reasons' ? reasonsSection(s, slots) : s.layout === 'price' ? priceSection(s) : s.layout === 'list-and-aside' ? listAside(s) : (
     <section className="w-full bg-white py-12 lg:py-16">
       <div className="mx-auto flex max-w-[1280px] flex-col gap-4 px-6 lg:px-8">
         {s.heading && <h2 className="font-serif text-2xl font-bold text-[#24140d]">{s.heading}</h2>}

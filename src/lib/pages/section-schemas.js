@@ -109,7 +109,11 @@ const FIELDS = {
     if (s.button !== undefined) c.button(s.button, 'button', { required: false })
     if (s.imageKey !== undefined) c.imageKey(s.imageKey, 'imageKey')
     if (s.breadcrumb !== undefined) c.list(s.breadcrumb, 'breadcrumb', { min: 1, max: 4, item: (b, path) => (b && b.href === undefined ? c.string(b.label, `${path}.label`, { max: LIMITS.label, min: 1 }) : c.button(b, path)) })
-    if (s.size !== undefined && !['standard', 'large', 'index', 'split', 'form'].includes(s.size)) c.fail('size', 'must be standard, large, index, split or form')
+    if (s.size !== undefined && !['standard', 'large', 'index', 'split', 'form', 'aside'].includes(s.size)) c.fail('size', 'must be standard, large, index, split, form or aside')
+    if (s.size === 'aside' && s.card !== undefined) {
+      if (!isPlainObject(s.card)) c.fail('card', 'must be an object')
+      else { c.string(s.card.eyebrow, 'card.eyebrow', { max: LIMITS.heading, min: 1 }); c.string(s.card.value, 'card.value', { max: LIMITS.heading, min: 1 }); c.string(s.card.text, 'card.text', { max: LIMITS.text, required: false }) }
+    }
     if (s.size === 'form') {
       c.string(s.columnHeading, 'columnHeading', { max: LIMITS.heading, min: 1 })
       c.list(s.items, 'items', { min: 1, max: 10, item: (it, path) => { if (!isPlainObject(it)) return c.fail(path, 'must be an object'); c.string(it.title, `${path}.title`, { max: LIMITS.heading, min: 1 }); c.string(it.body, `${path}.body`, { max: 600, min: 1 }) } })
@@ -123,7 +127,17 @@ const FIELDS = {
     if (s.textWidth !== undefined && !['standard', 'narrow'].includes(s.textWidth)) c.fail('textWidth', 'must be standard or narrow')
   },
   text(s, c) {
-    if (s.layout !== undefined && !['plain', 'card', 'tile', 'checklist', 'letter-index', 'definitions', 'tip', 'photo-tile', 'link-card', 'reasons', 'price'].includes(s.layout)) c.fail('layout', 'must be plain, card, tile, checklist, letter-index, definitions, tip, photo-tile, link-card, reasons or price')
+    if (s.layout !== undefined && !['plain', 'card', 'tile', 'checklist', 'letter-index', 'definitions', 'tip', 'photo-tile', 'link-card', 'reasons', 'price', 'list-and-aside'].includes(s.layout)) c.fail('layout', 'must be plain, card, tile, checklist, letter-index, definitions, tip, photo-tile, link-card, reasons, price or list-and-aside')
+    if (s.layout === 'list-and-aside') {
+      c.string(s.heading, 'heading', { max: LIMITS.heading, min: 1 })
+      c.list(s.items, 'items', { min: 1, max: 20, item: (it, path) => c.string(it, path, { max: LIMITS.text, min: 1 }) })
+      if (s.note !== undefined) c.string(s.note, 'note', { max: LIMITS.text, min: 1 })
+      if (s.aside !== undefined) {
+        if (!isPlainObject(s.aside)) c.fail('aside', 'must be an object')
+        else { c.string(s.aside.heading, 'aside.heading', { max: LIMITS.heading, min: 1 }); c.list(s.aside.items, 'aside.items', { min: 1, max: 10, item: (it, path) => c.string(it, path, { max: LIMITS.text, min: 1 }) }) }
+      }
+      return
+    }
     if (s.layout === 'price') {
       c.string(s.eyebrow, 'eyebrow', { max: LIMITS.heading, required: false })
       c.string(s.heading, 'heading', { max: LIMITS.heading, min: 1 })
@@ -295,8 +309,8 @@ export function validateSections(sections) {
 
 /* Fields each type allows, besides `type`. Derived from the FIELDS checks above. */
 const FIELD_NAMES = {
-  hero: ['heading', 'text', 'button', 'imageKey', 'breadcrumb', 'size', 'eyebrow', 'textWidth', 'alt', 'columnHeading', 'items', 'more', 'sideSlot'],
-  text: ['heading', 'paragraphs', 'layout', 'band', 'letter', 'items', 'anchor', 'imageKey', 'alt', 'link', 'callout', 'sideSlot', 'eyebrow', 'text', 'button'],
+  hero: ['heading', 'text', 'button', 'imageKey', 'breadcrumb', 'size', 'eyebrow', 'textWidth', 'alt', 'columnHeading', 'items', 'more', 'sideSlot', 'card'],
+  text: ['heading', 'paragraphs', 'layout', 'band', 'letter', 'items', 'anchor', 'imageKey', 'alt', 'link', 'callout', 'sideSlot', 'eyebrow', 'text', 'button', 'note', 'aside'],
   image_text: ['heading', 'imageKey', 'alt', 'imageSide', 'paragraphs'],
   product_cards: ['heading', 'productCodes'],
   cta: ['heading', 'text', 'buttons', 'tone', 'layout', 'note', 'band'],
