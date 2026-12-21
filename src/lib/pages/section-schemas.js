@@ -36,7 +36,7 @@ function checkRich(text, path, c) {
   }
 }
 
-const LIMITS = {
+export const LIMITS = {
   heading: 120,
   text: 300,
   paragraph: 1200,
@@ -373,7 +373,7 @@ export function validateSections(sections) {
 }
 
 /* Fields each type allows, besides `type`. Derived from the FIELDS checks above. */
-const FIELD_NAMES = {
+export const FIELD_NAMES = {
   hero: ['heading', 'text', 'button', 'imageKey', 'breadcrumb', 'size', 'eyebrow', 'textWidth', 'alt', 'columnHeading', 'items', 'more', 'sideSlot', 'card', 'details', 'areasLabel', 'areas', 'extra', 'note'],
   text: ['heading', 'paragraphs', 'layout', 'band', 'letter', 'items', 'anchor', 'imageKey', 'alt', 'link', 'callout', 'sideSlot', 'eyebrow', 'text', 'button', 'note', 'aside', 'pairs'],
   image_text: ['heading', 'imageKey', 'alt', 'imageSide', 'paragraphs'],

@@ -47,6 +47,8 @@ export default [
     route('catalogue-items', 'routes/admin/catalogue-items.js'),
     route('logs', 'routes/admin/logs.jsx'),
     route('chip/settings', 'routes/admin/chip-settings.jsx'),
+    route('chip/message', 'routes/admin/chip-message.jsx'),
+    route('pages/preview/:versionId', 'routes/admin/page-preview.jsx'),
     route('settings', 'routes/admin/settings.jsx'),
     route('posts', 'routes/admin/posts.jsx'),
     route('inbox', 'routes/admin/inbox.jsx'),

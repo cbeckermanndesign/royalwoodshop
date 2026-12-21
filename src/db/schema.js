@@ -603,3 +603,19 @@ export const pageVersions = pgTable('page_versions', {
 }, (t) => ({
   pageVersionUnique: uniqueIndex('page_versions_page_version_uq').on(t.pageId, t.versionNo),
 }))
+
+export const chipConversations = pgTable('chip_conversations', {
+  id: serial('id').primaryKey(),
+  surface: varchar('surface', { length: 12 }).notNull(),
+  userId: integer('user_id').references(() => users.id),
+  pageId: integer('page_id').references(() => pages.id),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const chipMessages = pgTable('chip_messages', {
+  id: serial('id').primaryKey(),
+  conversationId: integer('conversation_id').notNull().references(() => chipConversations.id, { onDelete: 'cascade' }),
+  role: varchar('role', { length: 12 }).notNull(),
+  content: jsonb('content').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})

@@ -102,6 +102,29 @@ export async function createDraft(pageId, sections, seo = {}, source = 'manual',
   })
 }
 
+/**
+ * Changes a draft in place. Only a draft can be changed: published and superseded
+ * versions are never edited. Used by Chip, which keeps one draft per conversation.
+ */
+export async function saveDraftSections(versionId, sections, seo = {}, userId = null) {
+  const errors = validateSections(sections)
+  if (errors.length) throw new Error(`Sections are not valid: ${errors.join('; ')}`)
+  const db = await getDb()
+  return db.transaction(async (tx) => {
+    const [v] = await tx.select().from(pageVersions).where(eq(pageVersions.id, versionId)).for('update')
+    if (!v) throw new Error('No such version')
+    if (v.status !== 'draft') throw new Error(`Only a draft can be changed (this one is ${v.status})`)
+    const [page] = await tx.select().from(pages).where(eq(pages.id, v.pageId))
+    const [updated] = await tx.update(pageVersions).set({
+      sections,
+      seoTitle: seo.seoTitle ?? v.seoTitle,
+      seoDescription: seo.seoDescription ?? v.seoDescription,
+    }).where(eq(pageVersions.id, v.id)).returning()
+    await logIn(tx, userId, 'page.draft_updated', { entityId: page.id, entityLabel: page.title, details: { version: v.versionNo } })
+    return updated
+  })
+}
+
 async function publishIn(tx, versionId, userId) {
   const [v] = await tx.select().from(pageVersions).where(eq(pageVersions.id, versionId))
   if (!v) throw new Error('No such version')
