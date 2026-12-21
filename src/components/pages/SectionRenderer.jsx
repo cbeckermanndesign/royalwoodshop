@@ -130,6 +130,32 @@ function asideHero(s) {
   )
 }
 
+/* The contact intro: heading, text and the details; the contact form and the map are code blocks. */
+function contactHero(s, slots) {
+  return (
+    <section className="w-full bg-[#fbfbfb]">
+      <div className="mx-auto flex max-w-[1147px] flex-col gap-14 px-6 py-16 lg:flex-row lg:px-8 lg:py-24">
+        <div className="flex flex-1 flex-col gap-8">
+          <div className="flex flex-col gap-4">
+            <h1 className="font-serif text-3xl font-bold text-royal-blue lg:text-[36px]">{s.heading}</h1>
+            <p className="font-sans text-lg leading-relaxed text-gray-600">{s.text}</p>
+          </div>
+          <div className="flex flex-col gap-6 font-sans text-lg text-gray-600">
+            {s.details.map((d) => (
+              <div key={d.label}>
+                <p className="font-medium text-royal-blue">{d.label}</p>
+                {d.lines.map((l, i) => <p key={i}><Rich text={l} linkClass="hover:underline" /></p>)}
+              </div>
+            ))}
+          </div>
+        </div>
+        {slots?.['contact-form']}
+      </div>
+      {slots?.map}
+    </section>
+  )
+}
+
 /* Numbered steps, each in its own card, with an optional diagram beside the text; optional pairs of cards after. */
 function stepsSection(s) {
   return (
@@ -375,7 +401,7 @@ function StatCards({ s }) {
 /* Sections drawn one at a time, each in its own block. */
 const SECTIONS = {
   hero: (s, slots) => (
-    s.size === 'form' ? formHero(s, slots) : s.size === 'aside' ? asideHero(s) : s.size === 'split' ? splitHero(s) : s.size === 'index' ? (
+    s.size === 'contact' ? contactHero(s, slots) : s.size === 'form' ? formHero(s, slots) : s.size === 'aside' ? asideHero(s) : s.size === 'split' ? splitHero(s) : s.size === 'index' ? (
       <section className="w-full bg-[#fbfbfb] py-16 lg:py-20">
         <div className="mx-auto flex max-w-[1280px] flex-col gap-6 px-6 lg:px-8">
           <h1 className="font-serif text-3xl font-bold text-royal-blue lg:text-[36px]">{s.heading}</h1>

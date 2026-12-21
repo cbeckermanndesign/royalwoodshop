@@ -26,7 +26,7 @@ export const MAX_SECTIONS_PER_PAGE = 30
 
 /* Code blocks a page can show. The form, testimonials and shared lists stay in code;
    a section can name one to show after it (slotAfter), or beside it (text sideSlot). */
-export const CODE_SLOTS = ['enquiry-form', 'testimonials', 'other-services', 'downloads']
+export const CODE_SLOTS = ['enquiry-form', 'testimonials', 'other-services', 'downloads', 'contact-form', 'map']
 
 const RICH_HREF = /^(\/[^\s]*|https:\/\/[^\s]+|tel:[+0-9-]+)$/
 /* Links in text are written [label](href). Only pages on this site, https links and tel: numbers. */
@@ -109,7 +109,16 @@ const FIELDS = {
     if (s.button !== undefined) c.button(s.button, 'button', { required: false })
     if (s.imageKey !== undefined) c.imageKey(s.imageKey, 'imageKey')
     if (s.breadcrumb !== undefined) c.list(s.breadcrumb, 'breadcrumb', { min: 1, max: 4, item: (b, path) => (b && b.href === undefined ? c.string(b.label, `${path}.label`, { max: LIMITS.label, min: 1 }) : c.button(b, path)) })
-    if (s.size !== undefined && !['standard', 'large', 'index', 'split', 'form', 'aside'].includes(s.size)) c.fail('size', 'must be standard, large, index, split, form or aside')
+    if (s.size !== undefined && !['standard', 'large', 'index', 'split', 'form', 'aside', 'contact'].includes(s.size)) c.fail('size', 'must be standard, large, index, split, form, aside or contact')
+    if (s.size === 'contact') {
+      c.string(s.heading, 'heading', { max: LIMITS.heading, min: 1 })
+      c.string(s.text, 'text', { max: LIMITS.text, min: 1 })
+      c.list(s.details, 'details', { min: 1, max: 6, item: (d, path) => {
+        if (!isPlainObject(d)) return c.fail(path, 'must be an object')
+        c.string(d.label, `${path}.label`, { max: LIMITS.label, min: 1 })
+        c.list(d.lines, `${path}.lines`, { min: 1, max: 4, item: (l, p) => { c.string(l, p, { max: LIMITS.text, min: 1 }); if (typeof l === 'string') checkRich(l, p, c) } })
+      } })
+    }
     if (s.size === 'aside' && s.card !== undefined) {
       if (!isPlainObject(s.card)) c.fail('card', 'must be an object')
       else { c.string(s.card.eyebrow, 'card.eyebrow', { max: LIMITS.heading, min: 1 }); c.string(s.card.value, 'card.value', { max: LIMITS.heading, min: 1 }); c.string(s.card.text, 'card.text', { max: LIMITS.text, required: false }) }
@@ -333,7 +342,7 @@ export function validateSections(sections) {
 
 /* Fields each type allows, besides `type`. Derived from the FIELDS checks above. */
 const FIELD_NAMES = {
-  hero: ['heading', 'text', 'button', 'imageKey', 'breadcrumb', 'size', 'eyebrow', 'textWidth', 'alt', 'columnHeading', 'items', 'more', 'sideSlot', 'card'],
+  hero: ['heading', 'text', 'button', 'imageKey', 'breadcrumb', 'size', 'eyebrow', 'textWidth', 'alt', 'columnHeading', 'items', 'more', 'sideSlot', 'card', 'details'],
   text: ['heading', 'paragraphs', 'layout', 'band', 'letter', 'items', 'anchor', 'imageKey', 'alt', 'link', 'callout', 'sideSlot', 'eyebrow', 'text', 'button', 'note', 'aside', 'pairs'],
   image_text: ['heading', 'imageKey', 'alt', 'imageSide', 'paragraphs'],
   product_cards: ['heading', 'productCodes'],
