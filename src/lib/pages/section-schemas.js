@@ -28,11 +28,13 @@ export const MAX_SECTIONS_PER_PAGE = 30
    a section can name one to show after it (slotAfter), or beside it (text sideSlot). */
 export const CODE_SLOTS = ['enquiry-form', 'testimonials', 'other-services', 'downloads', 'contact-form', 'map']
 
-const RICH_HREF = /^(\/[^\s]*|https:\/\/[^\s]+|tel:[+0-9-]+)$/
+/** Links in section content: an internal path (optionally with a #anchor), or a tel: number. No external sites. */
+const INTERNAL_PATH = /^\/(?!\/)[A-Za-z0-9/_.~-]*(\?[A-Za-z0-9=&%._~+-]*)?(#[A-Za-z0-9_-]+)?$/
+const RICH_HREF = new RegExp(`^(${INTERNAL_PATH.source.slice(1, -1)}|tel:[+0-9-]+)$`)
 /* Links in text are written [label](href). Only pages on this site, https links and tel: numbers. */
 function checkRich(text, path, c) {
   for (const m of text.matchAll(/\[([^\]]+)\]\(([^)\s]+)\)/g)) {
-    if (!RICH_HREF.test(m[2])) c.fail(path, 'links must go to a page on this site, an https address or a tel: number')
+    if (!RICH_HREF.test(m[2])) c.fail(path, 'links must be a page on this site (a path starting with /) or a tel: number')
   }
 }
 
@@ -46,9 +48,6 @@ export const LIMITS = {
   imageKey: 300,
   productCode: 60,
 }
-
-/** Internal paths, or links to the site's own domain. Nothing else. */
-const OWN_DOMAIN = /^https:\/\/(www\.)?royalwoodshop\.com\//
 
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 
@@ -67,13 +66,14 @@ class Checker {
     if (t.length > max) this.fail(path, `must be ${max} characters or fewer`)
     // Plain text may contain < and > ("<0.5%"); only tag-like markup is refused.
     if (/<\/?[a-zA-Z!?]/.test(t)) this.fail(path, 'must not contain HTML tags (no HTML)')
+    // Any markdown link in any text field must go to this site or a tel: number.
+    checkRich(t, path, this)
   }
 
   href(v, path) {
     if (typeof v !== 'string' || v.length === 0) return this.fail(path, 'must be a link')
     if (v.length > 300) return this.fail(path, 'link is too long')
-    const internal = v.startsWith('/') && !v.startsWith('//')
-    if (!internal && !OWN_DOMAIN.test(v)) this.fail(path, 'must be a page on royalwoodshop.com or a path starting with /')
+    if (!INTERNAL_PATH.test(v)) this.fail(path, 'must be a page on this site: a path starting with /')
   }
 
   button(v, path, { required = true } = {}) {

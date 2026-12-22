@@ -14,10 +14,18 @@ import { and, desc, eq } from 'drizzle-orm'
 import { getDb } from '../db.server.js'
 import { pageVersions, pages } from '../../db/schema.js'
 import { createDraft, getPageBySlug, getPublishedPage, saveDraftSections } from '../pages.server.js'
-import { SECTION_TYPES, FIELD_NAMES, LIMITS, MAX_SECTIONS_PER_PAGE, validateSections } from '../pages/section-schemas.js'
+import { SECTION_TYPES, FIELD_NAMES, LIMITS, MAX_SECTIONS_PER_PAGE, validateSection, validateSections } from '../pages/section-schemas.js'
 import { UPLOAD_DIRS } from '../uploads.server.js'
 
 const fail = (error, extra = {}) => ({ ok: false, error, ...extra })
+
+/** Problems with one new or changed section, checked before the database is touched. */
+function sectionProblem(section) {
+  const problems = validateSection(section)
+  return problems.length
+    ? fail('The change was not saved, because the section would not be valid. Fix these and try again.', { problems })
+    : null
+}
 
 /** The draft this conversation is working on for a page, or null. */
 async function draftFor(conversationId, pageId) {
@@ -265,6 +273,7 @@ export async function runAdminTool(name, input = {}, ctx) {
       }
 
       case 'update_section':
+        if (sectionProblem(input.section)) return sectionProblem(input.section)
         return editPage(ctx, input.slug, (secs) => {
           const bad = indexOk(secs, input.index)
           if (bad) return { error: bad }
@@ -273,6 +282,7 @@ export async function runAdminTool(name, input = {}, ctx) {
         })
 
       case 'add_section':
+        if (sectionProblem(input.section)) return sectionProblem(input.section)
         return editPage(ctx, input.slug, (secs) => {
           if (!SECTION_TYPES.includes(input.section?.type)) {
             return { error: `Section type "${input.section?.type}" is not available. Use one of: ${SECTION_TYPES.join(', ')}.` }

@@ -1,5 +1,6 @@
 import { requireAdmin } from '../../lib/auth.server'
 import { openConversation, runAdminTurn } from '../../lib/chip/admin-chat.server.js'
+import { chipRateProblem } from '../../lib/chip/rate-limit.server.js'
 
 const MAX_MESSAGE = 4000
 
@@ -15,6 +16,9 @@ export async function action({ request }) {
   const body = await request.json().catch(() => null)
   const text = String(body?.message ?? '').trim().slice(0, MAX_MESSAGE)
   if (!text) return Response.json({ error: 'Type a message first.' }, { status: 400 })
+
+  const limited = await chipRateProblem(user.id)
+  if (limited) return Response.json({ error: limited }, { status: 429, headers: { 'Retry-After': '3600' } })
 
   const conversation = await openConversation({
     userId: user.id,
