@@ -50,6 +50,7 @@ export default [
     route('chip/message', 'routes/admin/chip-message.jsx'),
     route('pages', 'routes/admin/pages.jsx'),
     route('pages/:slug/history', 'routes/admin/page-history.jsx'),
+    route('sections-preview', 'routes/admin/sections-preview.jsx'),
     route('settings', 'routes/admin/settings.jsx'),
     route('posts', 'routes/admin/posts.jsx'),
     route('inbox', 'routes/admin/inbox.jsx'),
@@ -71,6 +72,7 @@ export default [
   ]),
 
   route('admin/pages/:slug/preview/:versionId', 'routes/admin/page-preview.jsx'),
+  route('admin/sections-preview/frame/:name', 'routes/admin/sections-frame.jsx'),
   route('blog', 'routes/journal.jsx'),
   route('resources', 'routes/resources.jsx'),
   route('resources/downloads', 'routes/downloads.jsx'),
