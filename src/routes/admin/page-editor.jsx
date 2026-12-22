@@ -201,7 +201,6 @@ export default function PageEditor() {
           </div>
           {!readOnly && (
             <div className="flex flex-wrap items-center gap-2">
-              <button type="button" onClick={() => setQuickOpen((o) => !o)} aria-expanded={quickOpen} className="rounded border border-gray-300 px-3 py-1.5 hover:bg-gray-50">Quick edit</button>
               <Form method="post">
                 <input type="hidden" name="intent" value="save" />
                 <input type="hidden" name="sections" value={JSON.stringify(sections)} />
@@ -244,19 +243,36 @@ export default function PageEditor() {
             )}
           </div>
         )}
-        {quickOpen && (
-          <QuickEdit
-            key={`${version.id}-${version.versionNo}`}
-            linkName={version.linkName ?? page.title}
-            seoTitle={version.seoTitle ?? ''}
-            seoDescription={version.seoDescription ?? ''}
-            liveName={page.title}
-            busy={busy}
-            slug={page.slug}
-            onCancel={() => setQuickOpen(false)}
-          />
-        )}
       </header>
+
+      <section className="mx-auto mt-4 w-full max-w-[1400px] px-4" aria-label="Quick edit">
+        <div className="overflow-hidden rounded-lg border border-gray-200 bg-white font-sans text-sm">
+          <button
+            type="button"
+            onClick={() => setQuickOpen((o) => !o)}
+            aria-expanded={quickOpen}
+            aria-controls="quick-edit-panel"
+            className="flex w-full items-center justify-between px-4 py-3 text-left font-medium text-gray-900 hover:bg-gray-50"
+          >
+            <span>Quick edit <span className="font-normal text-gray-500">· link name, meta title and description</span></span>
+            <span aria-hidden="true" className={`text-gray-500 transition-transform ${quickOpen ? 'rotate-180' : ''}`}>▾</span>
+          </button>
+          {quickOpen && (
+            <div id="quick-edit-panel" className="border-t border-gray-200">
+              <QuickEdit
+                key={`${version.id}-${version.versionNo}`}
+                linkName={version.linkName ?? page.title}
+                seoTitle={version.seoTitle ?? ''}
+                seoDescription={version.seoDescription ?? ''}
+                liveName={page.title}
+                busy={busy}
+                slug={page.slug}
+                onCancel={() => setQuickOpen(false)}
+              />
+            </div>
+          )}
+        </div>
+      </section>
 
       <div className="mx-auto grid w-full max-w-[1400px] flex-1 gap-4 p-4 lg:grid-cols-[1fr_420px]">
         <main className="min-w-0 overflow-hidden rounded-lg border border-gray-200 bg-white">
@@ -328,7 +344,7 @@ function QuickEdit({ linkName, seoTitle, seoDescription, liveName, busy, slug, o
   const [desc, setDesc] = useState(seoDescription)
   const inputClass = 'w-full rounded border border-gray-300 px-2 py-1.5 text-gray-900 focus:border-royal-blue focus:outline-none'
   return (
-    <Form method="post" className="mx-auto mt-3 grid max-w-[1400px] gap-3 rounded-lg border border-gray-200 bg-gray-50 p-4 lg:grid-cols-3">
+    <Form method="post" className="grid gap-3 bg-gray-50 p-4 lg:grid-cols-3">
       <input type="hidden" name="intent" value="quickEdit" />
       <label className="block">
         <span className="mb-1 block text-xs font-medium text-gray-600">Link name</span>
