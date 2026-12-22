@@ -1,4 +1,4 @@
-import { useLoaderData, Link, useFetcher } from 'react-router'
+import { useLoaderData, Link, useFetcher, useNavigate } from 'react-router'
 import { useEffect, useState } from 'react'
 import { and, desc, eq } from 'drizzle-orm'
 import { requireAdmin } from '../../lib/auth.server'
@@ -103,12 +103,24 @@ export default function PagesList() {
 
 /** One page: its row, and under it the quick edit accordion when Edit is open. */
 function PageRow({ page: p, open, onToggle, onClose }) {
+  const navigate = useNavigate()
+  const editorPath = `/admin/pages/${p.slug}/edit`
+  // The row opens the full page editor, with Chip's chat selected. Clicks on the links and
+  // buttons inside the row do their own job and do not also open the editor.
+  const stop = (e) => e.stopPropagation()
   return (
     <>
-      <tr className="border-b border-gray-100">
+      <tr
+        className="cursor-pointer border-b border-gray-100 hover:bg-gray-100 focus-visible:bg-gray-100 focus-visible:outline-none"
+        tabIndex={0}
+        role="link"
+        aria-label={`Open ${p.title} in the page editor`}
+        onClick={() => navigate(editorPath)}
+        onKeyDown={(e) => { if (e.key === 'Enter') navigate(editorPath) }}
+      >
         <td className="py-3 pr-4">
           {p.status === 'published'
-            ? <a href={p.path} className="text-royal-blue hover:underline">{p.title}</a>
+            ? <a href={p.path} onClick={stop} className="text-royal-blue hover:underline">{p.title}</a>
             : <span className="text-gray-900">{p.title}</span>}
           {' '}<span className="text-gray-400">{p.path}</span>
         </td>
@@ -120,7 +132,7 @@ function PageRow({ page: p, open, onToggle, onClose }) {
           {p.status !== 'archived' && (
             <button
               type="button"
-              onClick={onToggle}
+              onClick={(e) => { stop(e); onToggle() }}
               aria-expanded={open}
               aria-controls={`quick-edit-${p.id}`}
               className="text-royal-blue hover:underline"

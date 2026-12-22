@@ -122,7 +122,7 @@ export default function PageEditor() {
   const [sections, setSections] = useState(version.sections)
   const [dirty, setDirty] = useState(false)
   const [selected, setSelected] = useState(0)
-  const [tab, setTab] = useState('edit')
+  const [tab, setTab] = useState('chip')
   const [notice, setNotice] = useState(null)
   const [addType, setAddType] = useState(SECTION_TYPES[0])
   const [quickOpen, setQuickOpen] = useState(false)
