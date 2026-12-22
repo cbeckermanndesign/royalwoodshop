@@ -92,7 +92,6 @@ export default function PagesList() {
               <td className="py-3 pr-4">{p.publishedBy ?? '—'}</td>
               <td className="py-3 whitespace-nowrap">
                 <Link to={`/admin/pages/${p.slug}/edit`} className="mr-3 text-royal-blue hover:underline">{p.draftVersionId ? 'Edit draft' : 'Edit'}</Link>
-                <Link to={`/admin/pages/${p.slug}/history`} className="text-royal-blue hover:underline">History</Link>
               </td>
             </tr>
           ))}

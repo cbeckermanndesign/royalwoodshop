@@ -52,3 +52,27 @@ test('the editor has no route to product, category, redirect or settings data', 
   const components = await read('src/components/pages/SectionFields.jsx')
   for (const src of [route, components]) assert.doesNotMatch(src, /products|categories|redirects|aiSettings|users\b/)
 })
+
+import { quickEditProblem, QUICK_LIMITS } from '../src/lib/pages/quick-edit.js'
+
+test('quick edit: a link name is required and plain text, with the database limits', () => {
+  assert.ok(quickEditProblem({ linkName: '   ' }), 'empty link name is refused')
+  assert.equal(quickEditProblem({ linkName: 'FAQ' }), null)
+  assert.ok(quickEditProblem({ linkName: 'x'.repeat(QUICK_LIMITS.linkName + 1) }))
+  assert.ok(quickEditProblem({ linkName: '<b>FAQ</b>' }), 'HTML is refused')
+})
+
+test('quick edit: meta fields may be empty, and have limits and no HTML', () => {
+  assert.equal(quickEditProblem({ linkName: 'FAQ', seoTitle: '', seoDescription: '' }), null)
+  assert.ok(quickEditProblem({ linkName: 'FAQ', seoTitle: 'x'.repeat(201) }))
+  assert.ok(quickEditProblem({ linkName: 'FAQ', seoDescription: 'x'.repeat(401) }))
+  assert.ok(quickEditProblem({ linkName: 'FAQ', seoDescription: 'Use <script>' }))
+})
+
+test('quick edit saves through the draft, and publishing is what changes the page name', async () => {
+  const route = await read('src/routes/admin/page-editor.jsx')
+  assert.match(route, /intent === 'quickEdit'/)
+  assert.doesNotMatch(route, /update\(pages\)/, 'the editor must not rename the page directly')
+  const server = await read('src/lib/pages.server.js')
+  assert.match(server, /\.\.\.\(v\.linkName \? \{ title: v\.linkName \} : \{\}\)/)
+})

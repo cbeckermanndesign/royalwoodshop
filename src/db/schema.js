@@ -590,6 +590,8 @@ export const pageVersions = pgTable('page_versions', {
   sections: jsonb('sections').notNull(),
   seoTitle: varchar('seo_title', { length: 200 }),
   seoDescription: varchar('seo_description', { length: 400 }),
+  /** The name shown in links and lists. Copied to the page when this version is published. */
+  linkName: varchar('link_name', { length: 200 }),
   /** draft | published | superseded | discarded */
   status: varchar('status', { length: 12 }).notNull().default('draft'),
   /** migration | chip | manual */

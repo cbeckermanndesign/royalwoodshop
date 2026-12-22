@@ -3,8 +3,9 @@ import { useEffect, useRef, useState } from 'react'
 import { requireAdmin } from '../../lib/auth.server'
 import {
   getPageBySlug, getVersion, getOpenDraft, createDraft, saveDraftSections,
-  publishVersion, discardDraft,
+  publishVersion, discardDraft, undoToVersion,
 } from '../../lib/pages.server'
+import { quickEditProblem, QUICK_LIMITS } from '../../lib/pages/quick-edit'
 import { publicPath } from '../../lib/pages/public-paths'
 import { SECTION_TYPES } from '../../lib/pages/section-schemas'
 import { startingSection, moveItem } from '../../lib/pages/section-edit'
@@ -30,7 +31,7 @@ export async function loader({ request, params }) {
   const outOfDate = Boolean(draft && live && draft.versionNo < live.versionNo)
   return {
     page: { id: page.id, slug: page.slug, title: page.title, status: page.status },
-    version: { id: version.id, versionNo: version.versionNo, status: version.status, sections: version.sections, seoTitle: version.seoTitle, seoDescription: version.seoDescription },
+    version: { id: version.id, versionNo: version.versionNo, status: version.status, sections: version.sections, linkName: version.linkName, seoTitle: version.seoTitle, seoDescription: version.seoDescription },
     isDraft: Boolean(draft),
     outOfDate,
     live: live ? { versionNo: live.versionNo, publishedBy: live.publishedBy, publishedAt: live.publishedAt } : null,
@@ -54,6 +55,25 @@ export async function action({ request, params }) {
       else await createDraft(page.id, sections, {}, 'manual', user.id)
       return { saved: true }
     }
+    if (intent === 'quickEdit') {
+      const fields = {
+        linkName: String(f.get('linkName') ?? '').trim(),
+        seoTitle: String(f.get('seoTitle') ?? '').trim(),
+        seoDescription: String(f.get('seoDescription') ?? '').trim(),
+      }
+      const problem = quickEditProblem(fields)
+      if (problem) return { error: problem }
+      const seo = { linkName: fields.linkName, seoTitle: fields.seoTitle || null, seoDescription: fields.seoDescription || null }
+      const draft = await getOpenDraft(page.id)
+      if (draft) {
+        await saveDraftSections(draft.id, draft.sections, seo, user.id)
+      } else {
+        const live = page.publishedVersionId ? await getVersion(page.publishedVersionId) : null
+        if (!live) return { error: 'This page has no version to change.' }
+        await createDraft(page.id, live.sections, seo, 'manual', user.id)
+      }
+      return { saved: true, quick: true }
+    }
     if (intent === 'publish') {
       const draft = await getOpenDraft(page.id)
       if (!draft) return { error: 'There is no draft to publish.' }
@@ -61,7 +81,13 @@ export async function action({ request, params }) {
       const outOfDate = Boolean(live && draft.versionNo < live.versionNo)
       if (outOfDate && f.get('confirmed') !== 'yes') return { error: 'A newer version is already live. Publishing this draft would replace it. Confirm to continue.', needsConfirm: true }
       await publishVersion(draft.id, user.id)
-      return { published: true }
+      return { published: true, previousVersionId: page.publishedVersionId }
+    }
+    if (intent === 'undo') {
+      const target = Number(f.get('previousVersionId'))
+      if (!target) return { error: 'There is no earlier live version to return to.' }
+      await undoToVersion(page.id, target, user.id)
+      return { undone: true }
     }
     if (intent === 'discard') {
       const draft = await getOpenDraft(page.id)
@@ -99,6 +125,7 @@ export default function PageEditor() {
   const [tab, setTab] = useState('edit')
   const [notice, setNotice] = useState(null)
   const [addType, setAddType] = useState(SECTION_TYPES[0])
+  const [quickOpen, setQuickOpen] = useState(false)
   const dirtyRef = useRef(false)
   dirtyRef.current = dirty
 
@@ -117,6 +144,8 @@ export default function PageEditor() {
     if (result?.saved) { setDirty(false); setNotice('Draft saved.') }
     if (result?.published) { setDirty(false); setNotice('Published. The page is live now.') }
     if (result?.discarded) { setDirty(false); setNotice('Draft discarded. The live page is shown.') }
+    if (result?.undone) { setDirty(false); setNotice('Undone: the earlier version is live again.') }
+    if (result?.saved && result.quick) setQuickOpen(false)
   }, [result])
 
   function edit(next) {
@@ -172,6 +201,7 @@ export default function PageEditor() {
           </div>
           {!readOnly && (
             <div className="flex flex-wrap items-center gap-2">
+              <button type="button" onClick={() => setQuickOpen((o) => !o)} aria-expanded={quickOpen} className="rounded border border-gray-300 px-3 py-1.5 hover:bg-gray-50">Quick edit</button>
               <Form method="post">
                 <input type="hidden" name="intent" value="save" />
                 <input type="hidden" name="sections" value={JSON.stringify(sections)} />
@@ -196,14 +226,36 @@ export default function PageEditor() {
             </div>
           )}
           {live && <a href={path} target="_blank" rel="noreferrer" className="text-royal-blue underline">View live</a>}
-          <Link to={`/admin/pages/${page.slug}/history`} className="text-royal-blue underline">History</Link>
         </div>
         {(notice || result?.error) && (
           <div className={`mx-auto mt-2 max-w-[1400px] font-medium ${result?.error ? 'text-red-700' : 'text-gray-700'}`} role="status">
             {result?.error || notice}
           </div>
         )}
-        {result?.published && <div className="mx-auto mt-1 max-w-[1400px]"><a href={path} className="text-royal-blue underline">View page</a></div>}
+        {result?.published && (
+          <div className="mx-auto mt-1 flex max-w-[1400px] flex-wrap items-center gap-3">
+            <a href={path} target="_blank" rel="noreferrer" className="text-royal-blue underline">View page</a>
+            {result.previousVersionId && (
+              <Form method="post">
+                <input type="hidden" name="intent" value="undo" />
+                <input type="hidden" name="previousVersionId" value={result.previousVersionId} />
+                <button type="submit" disabled={busy} className="rounded border border-gray-300 px-3 py-1 hover:bg-gray-50">Undo this publish</button>
+              </Form>
+            )}
+          </div>
+        )}
+        {quickOpen && (
+          <QuickEdit
+            key={`${version.id}-${version.versionNo}`}
+            linkName={version.linkName ?? page.title}
+            seoTitle={version.seoTitle ?? ''}
+            seoDescription={version.seoDescription ?? ''}
+            liveName={page.title}
+            busy={busy}
+            slug={page.slug}
+            onCancel={() => setQuickOpen(false)}
+          />
+        )}
       </header>
 
       <div className="mx-auto grid w-full max-w-[1400px] flex-1 gap-4 p-4 lg:grid-cols-[1fr_420px]">
@@ -263,5 +315,42 @@ export default function PageEditor() {
         </aside>
       </div>
     </div>
+  )
+}
+
+/**
+ * Quick edit: the link name and the meta title and description. Saved to the draft, so
+ * they go live only when the draft is published (the link name is the page's name).
+ */
+function QuickEdit({ linkName, seoTitle, seoDescription, liveName, busy, slug, onCancel }) {
+  const [name, setName] = useState(linkName)
+  const [title, setTitle] = useState(seoTitle)
+  const [desc, setDesc] = useState(seoDescription)
+  const inputClass = 'w-full rounded border border-gray-300 px-2 py-1.5 text-gray-900 focus:border-royal-blue focus:outline-none'
+  return (
+    <Form method="post" className="mx-auto mt-3 grid max-w-[1400px] gap-3 rounded-lg border border-gray-200 bg-gray-50 p-4 lg:grid-cols-3">
+      <input type="hidden" name="intent" value="quickEdit" />
+      <label className="block">
+        <span className="mb-1 block text-xs font-medium text-gray-600">Link name</span>
+        <input name="linkName" value={name} onChange={(e) => setName(e.target.value)} maxLength={QUICK_LIMITS.linkName} required className={inputClass} />
+        <span className="mt-1 block text-xs text-gray-500">The name in lists and links. Live: {liveName}</span>
+      </label>
+      <label className="block">
+        <span className="mb-1 block text-xs font-medium text-gray-600">Meta title</span>
+        <input name="seoTitle" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={QUICK_LIMITS.seoTitle} className={inputClass} />
+        <span className="mt-1 block text-xs text-gray-500">{title.length}/{QUICK_LIMITS.seoTitle}</span>
+      </label>
+      <label className="block">
+        <span className="mb-1 block text-xs font-medium text-gray-600">Meta description</span>
+        <textarea name="seoDescription" rows={2} value={desc} onChange={(e) => setDesc(e.target.value)} maxLength={QUICK_LIMITS.seoDescription} className={inputClass} />
+        <span className="mt-1 block text-xs text-gray-500">{desc.length}/{QUICK_LIMITS.seoDescription}</span>
+      </label>
+      <div className="flex flex-wrap items-center gap-3 lg:col-span-3">
+        <button type="submit" disabled={busy} className="rounded bg-royal-blue px-4 py-1.5 font-medium text-white disabled:opacity-60">Save quick edit</button>
+        <button type="button" onClick={onCancel} className="rounded border border-gray-300 px-3 py-1.5 hover:bg-gray-100">Cancel</button>
+        <span className="text-xs text-gray-500">Saved to the draft. Nothing goes live until you publish.</span>
+        <Link to={`/admin/pages/${slug}/history`} className="ml-auto text-xs text-royal-blue underline">Versions and undo</Link>
+      </div>
+    </Form>
   )
 }
