@@ -1,10 +1,12 @@
-import { useLoaderData, Link } from 'react-router'
+import { useLoaderData, Link, useFetcher } from 'react-router'
+import { useEffect, useState } from 'react'
 import { and, desc, eq } from 'drizzle-orm'
 import { requireAdmin } from '../../lib/auth.server'
 import { getDb } from '../../lib/db.server'
 import { getVersion } from '../../lib/pages.server'
 import { pages, pageVersions } from '../../db/schema'
 import { publicPath } from '../../lib/pages/public-paths'
+import { QUICK_LIMITS } from '../../lib/pages/quick-edit'
 
 const FILTERS = [
   { key: 'all', label: 'All' },
@@ -25,9 +27,11 @@ export async function loader({ request }) {
   for (const p of rows) {
     const live = p.publishedVersionId ? await getVersion(p.publishedVersionId) : null
     // A published page can also have an open draft, so look for one on every page.
-    const [draft] = await db.select({ id: pageVersions.id }).from(pageVersions)
+    const [draft] = await db.select().from(pageVersions)
       .where(and(eq(pageVersions.pageId, p.id), eq(pageVersions.status, 'draft')))
       .orderBy(desc(pageVersions.versionNo)).limit(1)
+    // The quick edit fields show what is being worked on: the draft if there is one, else the live version.
+    const current = draft ?? live
     list.push({
       id: p.id,
       slug: p.slug,
@@ -37,6 +41,9 @@ export async function loader({ request }) {
       publishedAt: live?.publishedAt ?? null,
       publishedBy: live?.publishedBy ?? null,
       draftVersionId: draft?.id ?? null,
+      linkName: current?.linkName ?? p.title,
+      seoTitle: current?.seoTitle ?? '',
+      seoDescription: current?.seoDescription ?? '',
       path: publicPath(p.slug),
     })
   }
@@ -48,6 +55,7 @@ const when = (d) => (d ? new Date(d).toLocaleString('en-CA', { dateStyle: 'mediu
 
 export default function PagesList() {
   const { pages: list, filter, counts } = useLoaderData()
+  const [openId, setOpenId] = useState(null)
   return (
     <div className="mx-auto max-w-[1100px] px-6 py-10">
       <h1 className="font-serif text-2xl font-bold text-royal-blue">Pages</h1>
@@ -79,24 +87,106 @@ export default function PagesList() {
             <tr><td colSpan={6} className="py-6 text-gray-500">No {filter === 'all' ? '' : FILTERS.find((f) => f.key === filter).label.toLowerCase() + ' '}pages.</td></tr>
           )}
           {list.map((p) => (
-            <tr key={p.id} className="border-b border-gray-100">
-              <td className="py-3 pr-4">
-                {p.status === 'published'
-                  ? <a href={p.path} className="text-royal-blue hover:underline">{p.title}</a>
-                  : <span className="text-gray-900">{p.title}</span>}
-                {' '}<span className="text-gray-400">{p.path}</span>
-              </td>
-              <td className="py-3 pr-4">{STATUS_LABEL[p.status] ?? p.status}</td>
-              <td className="py-3 pr-4">{p.liveVersionNo ?? 'Not live'}</td>
-              <td className="py-3 pr-4">{when(p.publishedAt)}</td>
-              <td className="py-3 pr-4">{p.publishedBy ?? '—'}</td>
-              <td className="py-3 whitespace-nowrap">
-                <Link to={`/admin/pages/${p.slug}/edit`} className="mr-3 text-royal-blue hover:underline">{p.draftVersionId ? 'Edit draft' : 'Edit'}</Link>
-              </td>
-            </tr>
+            <PageRow
+              key={p.id}
+              page={p}
+              open={openId === p.id}
+              onToggle={() => setOpenId(openId === p.id ? null : p.id)}
+              onClose={() => setOpenId(null)}
+            />
           ))}
         </tbody>
       </table>
     </div>
+  )
+}
+
+/** One page: its row, and under it the quick edit accordion when Edit is open. */
+function PageRow({ page: p, open, onToggle, onClose }) {
+  return (
+    <>
+      <tr className="border-b border-gray-100">
+        <td className="py-3 pr-4">
+          {p.status === 'published'
+            ? <a href={p.path} className="text-royal-blue hover:underline">{p.title}</a>
+            : <span className="text-gray-900">{p.title}</span>}
+          {' '}<span className="text-gray-400">{p.path}</span>
+        </td>
+        <td className="py-3 pr-4">{STATUS_LABEL[p.status] ?? p.status}</td>
+        <td className="py-3 pr-4">{p.liveVersionNo ?? 'Not live'}</td>
+        <td className="py-3 pr-4">{when(p.publishedAt)}</td>
+        <td className="py-3 pr-4">{p.publishedBy ?? '—'}</td>
+        <td className="py-3 whitespace-nowrap">
+          {p.status !== 'archived' && (
+            <button
+              type="button"
+              onClick={onToggle}
+              aria-expanded={open}
+              aria-controls={`quick-edit-${p.id}`}
+              className="text-royal-blue hover:underline"
+            >
+              {open ? 'Close' : 'Edit'}
+            </button>
+          )}
+        </td>
+      </tr>
+      {open && (
+        <tr id={`quick-edit-${p.id}`} className="border-b border-gray-100 bg-gray-50">
+          <td colSpan={6} className="p-4">
+            <QuickEditRow page={p} onClose={onClose} />
+          </td>
+        </tr>
+      )}
+    </>
+  )
+}
+
+/**
+ * The quick edit accordion under a page's row. It posts to the editor's quick edit action
+ * with a fetcher, so the list stays where it is. Saves go to the draft; nothing goes live
+ * until Publish.
+ */
+function QuickEditRow({ page: p, onClose }) {
+  const fetcher = useFetcher()
+  const [name, setName] = useState(p.linkName)
+  const [title, setTitle] = useState(p.seoTitle)
+  const [desc, setDesc] = useState(p.seoDescription)
+  const saving = fetcher.state !== 'idle'
+  const error = fetcher.data?.error
+  const saved = fetcher.data?.saved
+
+  useEffect(() => {
+    if (saved && fetcher.state === 'idle') onClose()
+  }, [saved, fetcher.state]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const inputClass = 'w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-gray-900 focus:border-royal-blue focus:outline-none'
+  return (
+    <fetcher.Form method="post" action={`/admin/pages/${p.slug}/edit`} className="grid gap-3 font-sans text-sm lg:grid-cols-3">
+      <input type="hidden" name="intent" value="quickEdit" />
+      <label className="block">
+        <span className="mb-1 block text-xs font-medium text-gray-600">Link name</span>
+        <input name="linkName" value={name} onChange={(e) => setName(e.target.value)} maxLength={QUICK_LIMITS.linkName} required className={inputClass} />
+        <span className="mt-1 block text-xs text-gray-500">The name in lists and links. Live now: {p.title}</span>
+      </label>
+      <label className="block">
+        <span className="mb-1 block text-xs font-medium text-gray-600">Meta title</span>
+        <input name="seoTitle" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={QUICK_LIMITS.seoTitle} className={inputClass} />
+        <span className="mt-1 block text-xs text-gray-500">{title.length}/{QUICK_LIMITS.seoTitle}</span>
+      </label>
+      <label className="block">
+        <span className="mb-1 block text-xs font-medium text-gray-600">Meta description</span>
+        <textarea name="seoDescription" rows={2} value={desc} onChange={(e) => setDesc(e.target.value)} maxLength={QUICK_LIMITS.seoDescription} className={inputClass} />
+        <span className="mt-1 block text-xs text-gray-500">{desc.length}/{QUICK_LIMITS.seoDescription}</span>
+      </label>
+      <div className="flex flex-wrap items-center gap-3 lg:col-span-3">
+        <button type="submit" disabled={saving} className="rounded bg-royal-blue px-4 py-1.5 font-medium text-white disabled:opacity-60">
+          {saving ? 'Saving…' : 'Save quick edit'}
+        </button>
+        <button type="button" onClick={onClose} className="rounded border border-gray-300 px-3 py-1.5 hover:bg-gray-100">Cancel</button>
+        <span className="text-xs text-gray-500">Saved to the draft. Nothing goes live until you publish.</span>
+        {error && <span role="alert" className="font-medium text-red-700">{error}</span>}
+        <Link to={`/admin/pages/${p.slug}/edit`} className="ml-auto text-xs text-royal-blue underline">Edit sections in the page editor</Link>
+      </div>
+    </fetcher.Form>
   )
 }
