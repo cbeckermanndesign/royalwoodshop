@@ -65,6 +65,15 @@ export async function getPageBySlug(slug) {
   return row ?? null
 }
 
+/** The page's newest draft, if it has one. A page has at most one open draft at a time in the editor. */
+export async function getOpenDraft(pageId) {
+  const db = await getDb()
+  const [v] = await db.select().from(pageVersions)
+    .where(and(eq(pageVersions.pageId, pageId), eq(pageVersions.status, 'draft')))
+    .orderBy(desc(pageVersions.versionNo)).limit(1)
+  return v ?? null
+}
+
 export async function createPage({ slug, title, userId }) {
   const db = await getDb()
   return db.transaction(async (tx) => {

@@ -7,7 +7,7 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { asc, eq } from 'drizzle-orm'
 import { getDb } from '../db.server.js'
-import { chipConversations, chipMessages } from '../../db/schema.js'
+import { chipConversations, chipMessages, pages } from '../../db/schema.js'
 import { chat } from '../ai/claude.server.js'
 import { ADMIN_TOOLS, runAdminTool } from './admin-tools.server.js'
 
@@ -91,7 +91,12 @@ async function store(conversationId, role, content) {
  * {type:'stopped', reason}. Resolves when Chip has answered or the step limit is reached.
  */
 export async function runAdminTurn({ conversation, userId, userText, emit }) {
-  const system = await loadAdminPrompt()
+  let system = await loadAdminPrompt()
+  if (conversation.pageId) {
+    const db = await getDb()
+    const [page] = await db.select({ slug: pages.slug }).from(pages).where(eq(pages.id, conversation.pageId))
+    if (page) system += `\n\nStaff are editing the page at /${page.slug}. Changes go to its open draft, and the staff member can see them in the editor.`
+  }
   const messages = await loadHistory(conversation.id)
   const userBlocks = [{ type: 'text', text: userText }]
   messages.push({ role: 'user', content: userBlocks })

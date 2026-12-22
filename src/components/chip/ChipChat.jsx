@@ -16,8 +16,13 @@ const TOOL_LABELS = {
 }
 
 /** Admin-only chat with Chip. Drafts only: nothing goes live until Publish is pressed on a draft. */
-export default function ChipChat() {
-  const [open, setOpen] = useState(false)
+/**
+ * Chip's chat. Floating by default (admin layout). With `inline`, it fills its container
+ * and is always open (the page editor). `pageSlug` ties new conversations to a page;
+ * `onChanged` runs when Chip has finished a turn or changed a draft.
+ */
+export default function ChipChat({ inline = false, pageSlug = null, onChanged = null } = {}) {
+  const [open, setOpen] = useState(inline)
   const [messages, setMessages] = useState([])
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
@@ -55,7 +60,7 @@ export default function ChipChat() {
       const res = await fetch('/admin/chip/message', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: text, conversationId: conversationId.current }),
+        body: JSON.stringify({ message: text, conversationId: conversationId.current, pageSlug }),
       })
       if (!res.ok) {
         const body = await res.json().catch(() => ({}))
@@ -90,6 +95,7 @@ export default function ChipChat() {
       updateLast((a) => ({ ...a, text: a.text && !a.text.endsWith('\n') ? `${a.text}\n\n` : a.text, tools: [...a.tools, ev.name] }))
     } else if (ev.type === 'draft') {
       updateLast((a) => ({ ...a, drafts: [...a.drafts, ev] }))
+      onChanged?.()
     } else if (ev.type === 'outline') {
       updateLast((a) => ({ ...a, outlines: [...a.outlines, ev] }))
     } else if (ev.type === 'error') {
@@ -98,12 +104,13 @@ export default function ChipChat() {
       updateLast((a) => ({ ...a, text: `${a.text}\n\nChip stopped after too many steps. Ask again to continue.` }))
     } else if (ev.type === 'done') {
       conversationId.current = ev.conversationId
+      onChanged?.()
     }
   }
 
   return (
     <div className="font-sans text-sm">
-      {!open && (
+      {!inline && !open && (
         <button
           type="button"
           onClick={() => setOpen(true)}
@@ -114,13 +121,15 @@ export default function ChipChat() {
       )}
 
       {open && (
-        <section aria-label="Chip" className="fixed right-5 bottom-5 z-40 flex h-[min(600px,80vh)] w-[min(400px,calc(100vw-2.5rem))] flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-2xl">
+        <section aria-label="Chip" className={inline
+          ? 'flex h-full min-h-[480px] flex-col overflow-hidden'
+          : 'fixed right-5 bottom-5 z-40 flex h-[min(600px,80vh)] w-[min(400px,calc(100vw-2.5rem))] flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-2xl'}>
           <header className="flex items-center justify-between border-b border-gray-200 px-4 py-3">
             <div>
               <p className="font-semibold text-gray-900">Chip</p>
-              <p className="text-xs text-gray-500">Makes changes as drafts. Nothing goes live until you publish.</p>
+              <p className="text-xs text-gray-500">{pageSlug ? `Editing /${pageSlug}. Changes go to its draft; nothing goes live until you publish.` : 'Makes changes as drafts. Nothing goes live until you publish.'}</p>
             </div>
-            <button type="button" onClick={() => setOpen(false)} aria-label="Close Chip" className="rounded p-1 text-gray-500 hover:bg-gray-100">×</button>
+            {!inline && <button type="button" onClick={() => setOpen(false)} aria-label="Close Chip" className="rounded p-1 text-gray-500 hover:bg-gray-100">×</button>}
           </header>
 
           <div ref={listRef} className="flex-1 space-y-4 overflow-y-auto px-4 py-3">

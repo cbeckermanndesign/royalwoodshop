@@ -73,6 +73,7 @@ export default [
   ]),
 
   route('admin/pages/:slug/preview/:versionId', 'routes/admin/page-preview.jsx'),
+  route('admin/pages/:slug/edit', 'routes/admin/page-editor.jsx'),
   route('admin/sections-preview/frame/:name', 'routes/admin/sections-frame.jsx'),
   route('blog', 'routes/journal.jsx'),
   route('resources', 'routes/resources.jsx'),

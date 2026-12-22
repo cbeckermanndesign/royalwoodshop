@@ -99,7 +99,7 @@ export default function PagePreview() {
 
           {isDraft && !result?.published && (
             <div className="flex flex-wrap items-center gap-2">
-              <button type="button" disabled title="Chip's chat window is not built yet" className="rounded border border-gray-300 px-3 py-1.5 text-gray-400">Ask Chip to revise</button>
+              <Link to={`/admin/pages/${page.slug}/edit`} className="rounded border border-gray-300 px-3 py-1.5 hover:bg-gray-50">Edit page</Link>
               <Form method="post" onSubmit={(e) => {
                 if (outOfDate && !confirmNeeded && !window.confirm('A newer version is already live. Publishing this draft will replace it. Publish anyway?')) e.preventDefault()
               }}>

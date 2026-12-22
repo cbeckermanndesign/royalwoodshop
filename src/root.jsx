@@ -91,7 +91,8 @@ export default function Root() {
   // The admin has its own chrome, and the quotation page is a printable
   // document, so wrapping either in the marketing layout is wrong.
   // The draft preview (/admin/pages/:slug/preview/:id) shows the public layout, so staff see the page as visitors will.
-  const isPreview = /^\/admin\/pages\/[^/]+\/preview\//.test(pathname)
+  // The preview and the page editor are full-screen pages, outside the admin sidebar.
+  const isPreview = /^\/admin\/pages\/[^/]+\/(preview\/|edit$)/.test(pathname)
   const isBare = pathname === '/workorder' || (pathname.startsWith('/admin') && !isPreview)
 
   if (isBare) return <Outlet />

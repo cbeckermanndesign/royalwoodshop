@@ -1,6 +1,7 @@
 import { requireAdmin } from '../../lib/auth.server'
 import { openConversation, runAdminTurn } from '../../lib/chip/admin-chat.server.js'
 import { chipRateProblem } from '../../lib/chip/rate-limit.server.js'
+import { getPageBySlug } from '../../lib/pages.server.js'
 
 const MAX_MESSAGE = 4000
 
@@ -20,10 +21,12 @@ export async function action({ request }) {
   const limited = await chipRateProblem(user.id)
   if (limited) return Response.json({ error: limited }, { status: 429, headers: { 'Retry-After': '3600' } })
 
+  // The page editor sends the page it is open on, so Chip knows which page the staff member means.
+  const editing = typeof body?.pageSlug === 'string' ? await getPageBySlug(body.pageSlug) : null
   const conversation = await openConversation({
     userId: user.id,
     conversationId: body?.conversationId,
-    pageId: null,
+    pageId: editing?.id ?? null,
   })
   if (!conversation) return Response.json({ error: 'That conversation is not available.' }, { status: 404 })
 
