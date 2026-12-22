@@ -2,6 +2,7 @@ import { Link, useLoaderData } from 'react-router'
 import { getPost } from '../data/blog'
 import { pageMeta, truncate, BASE, SITE } from '../seo'
 import { cleanWpContent } from '../lib/wpContent'
+import SectionRenderer from '../components/pages/SectionRenderer'
 
 export async function loader({ request, params }) {
   let post = getPost(params.slug)
@@ -15,12 +16,33 @@ export async function loader({ request, params }) {
       if (row.status === 'published' || (await getUser(request))) post = row
     }
   }
-  if (!post) throw new Response('Not found', { status: 404 })
-  return { post, preview: Boolean(post.status && post.status !== 'published') }
+  if (post) return { post, preview: Boolean(post.status && post.status !== 'published') }
+
+  // A new page made in the admin, at a one-part address. Only a PUBLISHED page is shown;
+  // drafts are never served here.
+  const { getPublishedPage } = await import('../lib/pages.server.js')
+  const live = await getPublishedPage(params.slug)
+  if (!live) throw new Response('Not found', { status: 404 })
+  return {
+    page: {
+      slug: params.slug,
+      title: live.page.title,
+      sections: live.version.sections,
+      seoTitle: live.version.seoTitle,
+      seoDescription: live.version.seoDescription,
+    },
+  }
 }
 
 export const meta = ({ data }) => {
   if (!data) return pageMeta({ title: 'Not found', description: '', path: '/' })
+  if (data.page) {
+    return pageMeta({
+      title: data.page.seoTitle || data.page.title,
+      description: data.page.seoDescription || '',
+      path: `/${data.page.slug}`,
+    })
+  }
   const p = data.post
   const path = `/${p.slug}`
   const description = p.seoDescription || truncate(p.excerpt ?? '', 155)
@@ -49,7 +71,12 @@ export const meta = ({ data }) => {
 const dateFormat = new Intl.DateTimeFormat('en-CA', { day: 'numeric', month: 'long', year: 'numeric' })
 
 export default function Article() {
-  const { post, preview } = useLoaderData()
+  const data = useLoaderData()
+  if (data.page) return <SectionRenderer sections={data.page.sections} />
+  return <ArticlePost post={data.post} preview={data.preview} />
+}
+
+function ArticlePost({ post, preview }) {
   return (
     <article className="py-12 lg:py-16">
       <div className="mx-auto max-w-[760px] px-6">

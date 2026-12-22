@@ -48,6 +48,7 @@ export default [
     route('logs', 'routes/admin/logs.jsx'),
     route('chip/settings', 'routes/admin/chip-settings.jsx'),
     route('chip/message', 'routes/admin/chip-message.jsx'),
+    route('chip/outline', 'routes/admin/chip-outline.jsx'),
     route('pages', 'routes/admin/pages.jsx'),
     route('pages/:slug/history', 'routes/admin/page-history.jsx'),
     route('sections-preview', 'routes/admin/sections-preview.jsx'),

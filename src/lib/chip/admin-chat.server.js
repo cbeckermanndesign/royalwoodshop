@@ -13,14 +13,15 @@ import { ADMIN_TOOLS, runAdminTool } from './admin-tools.server.js'
 
 export const MAX_STEPS = 15
 
-/** The admin prompt, followed by the refusal rules (which always apply). */
+/** The admin prompt, then the rules for new pages and the refusal rules (which always apply). */
 export async function loadAdminPrompt() {
   const dir = join(process.cwd(), 'src/lib/chip/prompts')
-  const [prompt, refusals] = await Promise.all([
+  const [prompt, newPages, refusals] = await Promise.all([
     readFile(join(dir, 'admin.md'), 'utf8'),
+    readFile(join(dir, 'new-pages.md'), 'utf8'),
     readFile(join(dir, 'refusals.md'), 'utf8'),
   ])
-  return `${prompt.trim()}\n\n${refusals.trim()}\n`
+  return `${prompt.trim()}\n\n${newPages.trim()}\n\n${refusals.trim()}\n`
 }
 
 /** Opens the user's conversation, or starts a new one. Returns null if the id is not theirs. */
@@ -41,7 +42,43 @@ async function loadHistory(conversationId) {
   const rows = await db.select().from(chipMessages)
     .where(eq(chipMessages.conversationId, conversationId))
     .orderBy(asc(chipMessages.id))
-  return rows.map((r) => ({ role: r.role, content: r.content }))
+  // Thinking blocks are signed for the exact system prompt they were made under.
+  // Once the prompt changes, the API refuses them, so they are not sent back.
+  const replayable = (c) => (Array.isArray(c) ? c.filter((b) => b.type !== 'thinking' && b.type !== 'redacted_thinking') : c)
+  const messages = rows
+    .map((r) => ({ role: r.role, content: replayable(r.content) }))
+    .filter((m) => !Array.isArray(m.content) || m.content.length > 0)
+  return repairToolResults(messages)
+}
+
+/**
+ * Every tool call must be followed by its result. A reply that stopped early (for example
+ * at the token limit) could leave calls with no result; those get an "interrupted" result,
+ * so the conversation can continue.
+ */
+function repairToolResults(messages) {
+  const out = []
+  for (let i = 0; i < messages.length; i++) {
+    const m = messages[i]
+    out.push(m)
+    if (m.role !== 'assistant' || !Array.isArray(m.content)) continue
+    const ids = m.content.filter((b) => b.type === 'tool_use').map((b) => b.id)
+    if (!ids.length) continue
+    const next = messages[i + 1]
+    const have = new Set(Array.isArray(next?.content) ? next.content.filter((b) => b.type === 'tool_result').map((b) => b.tool_use_id) : [])
+    const missing = ids.filter((id) => !have.has(id))
+    if (!missing.length) continue
+    const results = missing.map((id) => ({
+      type: 'tool_result', tool_use_id: id, is_error: true,
+      content: JSON.stringify({ ok: false, error: 'This step was interrupted before it finished. Nothing was changed.' }),
+    }))
+    if (next?.role === 'user' && Array.isArray(next.content)) {
+      next.content = [...next.content.filter((b) => b.type === 'tool_result'), ...results]
+    } else {
+      out.push({ role: 'user', content: results })
+    }
+  }
+  return out
 }
 
 async function store(conversationId, role, content) {
@@ -67,6 +104,9 @@ export async function runAdminTurn({ conversation, userId, userText, emit }) {
       system,
       messages,
       tools: ADMIN_TOOLS,
+      // Room for the model's thinking and several tool calls in one step; the default
+      // (1024) ran out before Chip could reply.
+      maxTokens: 4096,
       userId,
       conversationId: conversation.id,
       onText: (text) => emit({ type: 'text', text }),
@@ -75,12 +115,17 @@ export async function runAdminTurn({ conversation, userId, userText, emit }) {
     await store(conversation.id, 'assistant', content)
     messages.push({ role: 'assistant', content })
 
-    if (res.stopReason !== 'tool_use') return { steps: step + 1 }
+    // Run every tool call in the reply, whatever the stop reason, so no call is left without a result.
+    const calls = content.filter((b) => b.type === 'tool_use')
+    if (!calls.length) return { steps: step + 1 }
 
     const results = []
-    for (const block of content.filter((b) => b.type === 'tool_use')) {
+    for (const block of calls) {
       emit({ type: 'tool', name: block.name })
       const out = await runAdminTool(block.name, block.input, ctx)
+      if (block.name === 'propose_page' && out.ok) {
+        emit({ type: 'outline', outlineId: out.outlineId, title: out.title, slug: out.slug, pattern: out.pattern, sections: out.sections })
+      }
       if (block.name === 'finish_draft' && out.ok) {
         emit({ type: 'draft', slug: block.input.slug, previewUrl: out.previewUrl, summary: out.summary })
       }

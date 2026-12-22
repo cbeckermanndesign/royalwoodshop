@@ -15,8 +15,8 @@ const FORBIDDEN = [
 
 test('Chip has exactly the page tools, and no tool for anything it must refuse', () => {
   assert.deepEqual(NAMES, [
-    'add_section', 'finish_draft', 'get_page', 'list_pages', 'move_section',
-    'remove_section', 'search_media', 'set_photo', 'update_section', 'update_seo',
+    'add_section', 'create_page', 'finish_draft', 'get_page', 'list_pages', 'move_section',
+    'propose_page', 'remove_section', 'search_media', 'set_photo', 'update_section', 'update_seo',
   ])
   for (const name of FORBIDDEN) assert.ok(!NAMES.includes(name), `forbidden tool exposed: ${name}`)
 })

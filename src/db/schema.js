@@ -619,3 +619,17 @@ export const chipMessages = pgTable('chip_messages', {
   content: jsonb('content').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 })
+
+export const chipOutlines = pgTable('chip_outlines', {
+  id: serial('id').primaryKey(),
+  conversationId: integer('conversation_id').notNull().references(() => chipConversations.id, { onDelete: 'cascade' }),
+  userId: integer('user_id').references(() => users.id),
+  title: varchar('title', { length: 160 }).notNull(),
+  slug: varchar('slug', { length: 60 }).notNull(),
+  pattern: varchar('pattern', { length: 40 }).notNull(),
+  sections: jsonb('sections').notNull(),
+  status: varchar('status', { length: 12 }).notNull().default('proposed'),
+  pageId: integer('page_id').references(() => pages.id),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  approvedAt: timestamp('approved_at', { withTimezone: true }),
+})

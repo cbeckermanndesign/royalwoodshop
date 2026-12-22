@@ -27,6 +27,7 @@ test('admin-tools imports only the page layer, the validator, uploads (read) and
   const allowed = [
     '../db.server.js', '../../db/schema.js', '../pages.server.js', '../pages/section-schemas.js',
     '../uploads.server.js', 'node:fs', 'node:fs/promises', 'node:path', 'drizzle-orm',
+    '../../page-patterns/index.js', './page-address.js', './page-address.server.js',
   ]
   for (const path of importsOf(await read('src/lib/chip/admin-tools.server.js'))) {
     assert.ok(allowed.includes(path), `admin-tools imports ${path}, which is not allowed`)
@@ -45,10 +46,23 @@ test('no Chip file imports a product, category, species, redirect, settings or u
 
 test('no Chip file names a product, category, species, redirect, settings or user table', async () => {
   for (const file of chipFiles) {
+    // The new-page address check only reads products, categories and redirects (see below).
+    if (file.endsWith('page-address.server.js')) continue
+    // page-address.js is pure: it names "products" only as a reserved address, and imports no database code.
+    if (file.endsWith('page-address.js')) {
+      assert.ok(!importsOf(await read(file)).some((p) => /db|schema/.test(p)), 'page-address.js must not import the database')
+      continue
+    }
     const src = await read(file)
     const hit = src.match(FORBIDDEN_TABLES)
     assert.equal(hit, null, `${file} refers to ${hit?.[0]}`)
   }
+})
+
+test('the new-page address check reads product, category and redirect tables, and never writes to them', async () => {
+  const src = await read('src/lib/chip/page-address.server.js')
+  assert.doesNotMatch(src, /\.(insert|update|delete)\(/, 'the address check must only read')
+  assert.match(src, /\.select\(/)
 })
 
 test('the page layer never changes a page address (slug) after creation', async () => {

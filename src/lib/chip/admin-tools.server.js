@@ -12,8 +12,11 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { and, desc, eq } from 'drizzle-orm'
 import { getDb } from '../db.server.js'
-import { pageVersions, pages } from '../../db/schema.js'
-import { createDraft, getPageBySlug, getPublishedPage, saveDraftSections } from '../pages.server.js'
+import { chipOutlines, pageVersions, pages } from '../../db/schema.js'
+import { createDraft, createPage, getPageBySlug, getPublishedPage, saveDraftSections } from '../pages.server.js'
+import { PATTERNS, getPattern } from '../../page-patterns/index.js'
+import { outlineProblem } from './page-address.js'
+import { addressProblem } from './page-address.server.js'
 import { SECTION_TYPES, FIELD_NAMES, LIMITS, MAX_SECTIONS_PER_PAGE, validateSection, validateSections } from '../pages/section-schemas.js'
 import { UPLOAD_DIRS } from '../uploads.server.js'
 
@@ -231,6 +234,40 @@ export const ADMIN_TOOLS = [
     },
   },
   {
+    name: 'propose_page',
+    description: 'Propose a new page as an outline. Use this first, every time staff ask for a new page. The outline is shown to staff with Approve and Change buttons. No page is created until staff press Approve. The sections must follow the chosen pattern: its section types, in its order, with every required one present.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        title: { type: 'string', minLength: 3, maxLength: 120, description: 'The page heading and title.' },
+        slug: { type: 'string', description: 'The address, lowercase letters, numbers and hyphens, 3 to 60 characters. The page will be at /<slug>.' },
+        pattern: { type: 'string', enum: PATTERNS.map((p) => p.name), description: 'The page pattern to follow.' },
+        sections: {
+          type: 'array', minItems: 1, maxItems: 12,
+          description: 'The sections in order. Each needs a section type and a purpose: what the section says.',
+          items: {
+            type: 'object',
+            properties: {
+              type: { type: 'string', enum: SECTION_TYPES },
+              purpose: { type: 'string', minLength: 5, maxLength: 300 },
+            },
+            required: ['type', 'purpose'],
+          },
+        },
+      },
+      required: ['title', 'slug', 'pattern', 'sections'],
+    },
+  },
+  {
+    name: 'create_page',
+    description: 'Create the page from an outline that staff have approved (Approve pressed on that outline). Only works after approval. The new page starts as a draft with sample text from its pattern: replace every sample sentence with the outline content using the page tools, then call finish_draft.',
+    input_schema: {
+      type: 'object',
+      properties: { outlineId: { type: 'integer', minimum: 1 } },
+      required: ['outlineId'],
+    },
+  },
+  {
     name: 'finish_draft',
     description: 'Finish work on a page: returns the preview link for the draft and a one-line summary. Does not publish.',
     input_schema: {
@@ -340,6 +377,66 @@ export async function runAdminTool(name, input = {}, ctx) {
 
       case 'search_media':
         return { ok: true, images: await searchMedia(input.query) }
+
+      case 'propose_page': {
+        const problem = await addressProblem(input.slug)
+        if (problem) return fail(problem)
+        const pattern = getPattern(input.pattern)
+        if (!pattern) return fail(`There is no pattern "${input.pattern}". Use one of: ${PATTERNS.map((p) => p.name).join(', ')}.`)
+        if (typeof input.title !== 'string' || input.title.trim().length < 3 || input.title.length > 120) {
+          return fail('The title must be 3 to 120 characters.')
+        }
+        const sections = Array.isArray(input.sections) ? input.sections : []
+        if (sections.length < 1 || sections.length > 12) return fail('An outline needs 1 to 12 sections.')
+        for (const s of sections) {
+          if (!SECTION_TYPES.includes(s?.type)) return fail(`"${s?.type}" is not a section type. Use one of: ${SECTION_TYPES.join(', ')}.`)
+          if (typeof s.purpose !== 'string' || s.purpose.trim().length < 5) return fail(`Every section needs a purpose of at least 5 characters (the ${s.type} section has none).`)
+        }
+        const shape = outlineProblem(pattern, sections)
+        if (shape) return fail(shape)
+        const db = await getDb()
+        const [row] = await db.insert(chipOutlines).values({
+          conversationId: ctx.conversationId, userId: ctx.userId,
+          title: input.title.trim(), slug: input.slug, pattern: pattern.name,
+          sections: sections.map((s) => ({ type: s.type, purpose: s.purpose.trim() })),
+        }).returning()
+        return {
+          ok: true,
+          outlineId: row.id,
+          title: row.title,
+          slug: row.slug,
+          path: `/${row.slug}`,
+          pattern: pattern.name,
+          sections: row.sections,
+          note: 'Outline proposed. No page has been created; staff must press Approve first.',
+        }
+      }
+
+      case 'create_page': {
+        const db = await getDb()
+        const [o] = await db.select().from(chipOutlines).where(eq(chipOutlines.id, Number(input.outlineId)))
+        if (!o || o.conversationId !== ctx.conversationId) return fail('That outline is not part of this conversation.')
+        if (o.status === 'created') return fail('A page has already been created from this outline.')
+        if (o.status !== 'approved') return fail('Staff have not approved this outline. Propose it and wait for Approve before creating the page.')
+        const problem = await addressProblem(o.slug)
+        if (problem) return fail(problem)
+        const pattern = getPattern(o.pattern)
+        if (!pattern) return fail(`The pattern "${o.pattern}" no longer exists.`)
+        const page = await createPage({ slug: o.slug, title: o.title, userId: ctx.userId })
+        const draft = await createDraft(page.id, structuredClone(pattern.sample), {
+          seoTitle: o.title, seoDescription: null, note: `New page from outline ${o.id}`,
+        }, 'chip', ctx.userId, String(ctx.conversationId))
+        await db.update(chipOutlines).set({ status: 'created', pageId: page.id }).where(eq(chipOutlines.id, o.id))
+        return {
+          ok: true,
+          slug: page.slug,
+          pageId: page.id,
+          draftVersion: draft.versionNo,
+          sectionCount: draft.sections.length,
+          sections: summarize(draft.sections),
+          note: 'The draft starts with sample text from its pattern. Replace each sample sentence with the outline content, then call finish_draft.',
+        }
+      }
 
       case 'finish_draft': {
         const page = await getPageBySlug(input.slug)

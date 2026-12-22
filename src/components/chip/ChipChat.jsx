@@ -40,13 +40,17 @@ export default function ChipChat() {
     return copy
   })
 
-  async function send(e) {
+  function send(e) {
     e.preventDefault()
     const text = input.trim()
     if (!text || busy) return
     setInput('')
+    sendText(text)
+  }
+
+  async function sendText(text) {
     setBusy(true)
-    setMessages((m) => [...m, { role: 'user', text }, { role: 'assistant', text: '', tools: [], drafts: [] }])
+    setMessages((m) => [...m, { role: 'user', text }, { role: 'assistant', text: '', tools: [], drafts: [], outlines: [] }])
     try {
       const res = await fetch('/admin/chip/message', {
         method: 'POST',
@@ -86,6 +90,8 @@ export default function ChipChat() {
       updateLast((a) => ({ ...a, text: a.text && !a.text.endsWith('\n') ? `${a.text}\n\n` : a.text, tools: [...a.tools, ev.name] }))
     } else if (ev.type === 'draft') {
       updateLast((a) => ({ ...a, drafts: [...a.drafts, ev] }))
+    } else if (ev.type === 'outline') {
+      updateLast((a) => ({ ...a, outlines: [...a.outlines, ev] }))
     } else if (ev.type === 'error') {
       updateLast((a) => ({ ...a, text: `${a.text ? `${a.text}\n` : ''}${ev.message}` }))
     } else if (ev.type === 'stopped') {
@@ -132,6 +138,7 @@ export default function ChipChat() {
                     ))}
                     {m.text && <p className="whitespace-pre-wrap text-gray-800"><ChipText text={m.text} /></p>}
                     {m.drafts.map((d) => <DraftCard key={d.previewUrl} draft={d} onRevise={() => inputRef.current?.focus()} />)}
+                    {m.outlines.map((o) => <OutlineCard key={o.outlineId} outline={o} onApproved={sendText} onChange={() => inputRef.current?.focus()} />)}
                     {busy && i === messages.length - 1 && !m.text && m.tools.length === 0 && <p className="text-gray-400">Thinking…</p>}
                   </div>
                 )}
@@ -232,6 +239,57 @@ function DraftCard({ draft, onRevise }) {
       {state.status === 'discarded' && <p className="mt-3 text-gray-500">Draft discarded.</p>}
       {state.status === 'undone' && <p className="mt-3 font-medium text-green-700">Undone: the earlier version is live again.</p>}
       {state.error && <p className="mt-2 text-red-700">{state.error}</p>}
+    </div>
+  )
+}
+
+/** A proposed new page: its outline, with Approve and Change. Approving makes Chip create the page. */
+function OutlineCard({ outline, onApproved, onChange }) {
+  const [state, setState] = useState('proposed') // proposed | approving | approved
+  const [error, setError] = useState(null)
+
+  async function approve() {
+    setState('approving')
+    setError(null)
+    try {
+      const res = await fetch('/admin/chip/outline', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ outlineId: outline.outlineId }),
+      })
+      const body = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setState('proposed')
+        setError(body.error || 'Could not approve this outline.')
+        return
+      }
+      setState('approved')
+      onApproved(`Approved outline ${outline.outlineId}. Create the page now.`)
+    } catch {
+      setState('proposed')
+      setError('The connection dropped. Try Approve again.')
+    }
+  }
+
+  return (
+    <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+      <p className="font-semibold text-gray-900">New page: {outline.title}</p>
+      <p className="text-xs text-gray-500">/{outline.slug} · {outline.pattern}</p>
+      <ol className="mt-2 list-decimal space-y-1 pl-5 text-gray-700">
+        {outline.sections.map((s, i) => (
+          <li key={i}><span className="font-medium">{s.type}</span>: {s.purpose}</li>
+        ))}
+      </ol>
+      <p className="mt-2 text-xs text-gray-500">Nothing is created until you press Approve.</p>
+      {state === 'approved' ? (
+        <p className="mt-3 font-medium text-green-700">Approved. Chip is creating the draft.</p>
+      ) : (
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button type="button" disabled={state === 'approving'} onClick={approve} className="rounded bg-royal-blue px-3 py-1.5 font-medium text-white disabled:opacity-60">Approve</button>
+          <button type="button" disabled={state === 'approving'} onClick={onChange} className="rounded border border-gray-300 bg-white px-3 py-1.5 hover:bg-gray-100 disabled:opacity-60">Change</button>
+        </div>
+      )}
+      {error && <p className="mt-2 text-red-700">{error}</p>}
     </div>
   )
 }
