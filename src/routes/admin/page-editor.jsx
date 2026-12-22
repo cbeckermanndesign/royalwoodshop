@@ -122,7 +122,7 @@ export default function PageEditor() {
   const [sections, setSections] = useState(version.sections)
   const [dirty, setDirty] = useState(false)
   const [selected, setSelected] = useState(0)
-  const [tab, setTab] = useState('chip')
+  const [drawerOpen, setDrawerOpen] = useState(false)
   const [notice, setNotice] = useState(null)
   const [addType, setAddType] = useState(SECTION_TYPES[0])
   const [quickOpen, setQuickOpen] = useState(false)
@@ -224,6 +224,7 @@ export default function PageEditor() {
               )}
             </div>
           )}
+          {!readOnly && <button type="button" onClick={() => setDrawerOpen(true)} className="rounded border border-gray-300 px-3 py-1.5 hover:bg-gray-50">Edit sections</button>}
           {live && <a href={path} target="_blank" rel="noreferrer" className="text-royal-blue underline">View live</a>}
         </div>
         {(notice || result?.error) && (
@@ -274,22 +275,19 @@ export default function PageEditor() {
         </div>
       </section>
 
-      <div className="mx-auto grid w-full max-w-[1400px] flex-1 gap-4 p-4 lg:grid-cols-[1fr_420px]">
-        <main className="min-w-0 overflow-hidden rounded-lg border border-gray-200 bg-white">
-          {homeView ? <Home content={homeView} /> : <SectionRenderer sections={sections} />}
-        </main>
-
-        <aside className="flex min-h-[600px] flex-col rounded-lg border border-gray-200 bg-white font-sans text-sm lg:sticky lg:top-28 lg:max-h-[calc(100vh-8rem)]">
-          <div role="tablist" className="flex border-b border-gray-200">
-            {[['edit', 'Edit sections'], ['chip', 'Chip']].map(([key, label]) => (
-              <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
-                className={`flex-1 px-4 py-2.5 font-medium ${tab === key ? 'border-b-2 border-royal-blue text-royal-blue' : 'text-gray-500 hover:text-gray-800'}`}>
-                {label}
-              </button>
-            ))}
-          </div>
-
-          <div className={`flex-1 overflow-y-auto p-4 ${tab === 'edit' ? '' : 'hidden'}`}>
+      <div className="w-full flex-1">
+          <main className="min-w-0 overflow-hidden rounded-lg border border-gray-200 bg-white">
+            {homeView ? <Home content={homeView} /> : <SectionRenderer sections={sections} />}
+          </main>
+        {drawerOpen && (
+          <>
+            <div className="fixed inset-0 z-40 bg-black/20" onClick={() => setDrawerOpen(false)} aria-hidden="true" />
+            <aside aria-label="Edit sections" className="fixed inset-y-0 right-0 z-50 flex w-[min(420px,100vw)] flex-col border-l border-gray-200 bg-white font-sans text-sm shadow-2xl">
+              <header className="flex items-center justify-between border-b border-gray-200 px-4 py-3">
+                <p className="font-semibold text-gray-900">Edit sections</p>
+                <button type="button" onClick={() => setDrawerOpen(false)} aria-label="Close section editor" className="rounded p-1 text-gray-500 hover:bg-gray-100">×</button>
+              </header>
+          <div className="flex-1 overflow-y-auto p-4">
             {readOnly ? (
               <p className="text-gray-600">This page is archived, so it cannot be edited.</p>
             ) : (
@@ -324,12 +322,11 @@ export default function PageEditor() {
               </>
             )}
           </div>
-
-          <div className={`flex min-h-0 flex-1 flex-col ${tab === 'chip' ? '' : 'hidden'}`}>
-            <ChipChat inline pageSlug={page.slug} onChanged={() => revalidator.revalidate()} />
-          </div>
-        </aside>
+            </aside>
+          </>
+        )}
       </div>
+      <ChipChat pageSlug={page.slug} onChanged={() => revalidator.revalidate()} />
     </div>
   )
 }
