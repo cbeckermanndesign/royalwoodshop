@@ -59,3 +59,20 @@ export function blankLike(value) {
   }
   return value
 }
+
+/* Field names in the order a reader meets them on the page. Anything not listed comes after, in its saved order. */
+const READING_ORDER = [
+  'eyebrow', 'heading', 'title', 'columnHeading', 'areasLabel', 'question', 'term', 'letter', 'label', 'value',
+  'text', 'body', 'answer', 'definition', 'paragraphs', 'lines', 'callout', 'note', 'extra',
+  'items', 'rows', 'columns', 'details', 'areas', 'images', 'productCodes',
+  'imageKey', 'alt', 'button', 'buttons', 'link', 'more', 'aside', 'card', 'breadcrumb',
+]
+
+/** The keys of an object, in reading order. Used so the editor shows fields as a reader would see them. */
+export function readingOrder(obj) {
+  const rank = (k) => {
+    const i = READING_ORDER.indexOf(k)
+    return i === -1 ? READING_ORDER.length : i
+  }
+  return Object.keys(obj).sort((a, b) => rank(a) - rank(b)) // Array.sort is stable: unlisted keys keep their order
+}

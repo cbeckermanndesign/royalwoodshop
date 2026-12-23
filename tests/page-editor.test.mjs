@@ -76,3 +76,11 @@ test('quick edit saves through the draft, and publishing is what changes the pag
   const server = await read('src/lib/pages.server.js')
   assert.match(server, /\.\.\.\(v\.linkName \? \{ title: v\.linkName \} : \{\}\)/)
 })
+
+import { readingOrder } from '../src/lib/pages/section-edit.js'
+
+test('fields are listed in reading order: title before body, question before answer', () => {
+  assert.deepEqual(readingOrder({ body: 'b', title: 't' }), ['title', 'body'])
+  assert.deepEqual(readingOrder({ answer: 'a', question: 'q', extra: 'x' }), ['question', 'answer', 'extra'])
+  assert.deepEqual(readingOrder({ layout: 'card', heading: 'h', paragraphs: [] }), ['heading', 'paragraphs', 'layout'])
+})

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { setIn, moveItem, blankLike } from '../../lib/pages/section-edit'
+import { setIn, moveItem, blankLike, readingOrder } from '../../lib/pages/section-edit'
 import { CODE_SLOTS } from '../../lib/pages/section-schemas'
 
 /* Fixed choices for fields that have a list of allowed values. Keyed by "type.field", or by field alone. */
@@ -25,7 +25,7 @@ const label = (key) => key.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toU
 
 /** The section editor: one control for every field the section has. */
 export default function SectionFields({ section, onChange }) {
-  const fields = Object.keys(section).filter((k) => k !== 'type')
+  const fields = readingOrder(section).filter((k) => k !== 'type')
   return (
     <div className="space-y-4">
       <p className="text-xs uppercase tracking-wide text-gray-500">{section.type.replace('_', ' ')} section</p>
@@ -65,7 +65,7 @@ function Node({ name, type, value, setValue }) {
     return (
       <fieldset className="space-y-3 rounded border border-gray-200 p-3">
         <legend className="px-1 text-xs font-medium text-gray-600">{label(name)}</legend>
-        {Object.keys(value).map((k) => (
+        {readingOrder(value).map((k) => (
           <Node key={k} name={k} type={type} value={value[k]} setValue={(v) => setValue(setIn(value, [k], v))} />
         ))}
       </fieldset>
