@@ -186,7 +186,7 @@ export default function PageEditor() {
 
   return (
     <div className="flex min-h-screen flex-col bg-gray-50">
-      <header className="relative z-30 border-b border-gray-200 bg-white px-4 py-3 font-sans text-sm shadow-sm">
+      <header className="relative z-20 border-b border-gray-200 bg-white px-4 py-3 font-sans text-sm shadow-sm">
         <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-3">
           <Link to="/admin/pages" className="text-royal-blue hover:underline">← Pages</Link>
           <div className="min-w-0 flex-1">
