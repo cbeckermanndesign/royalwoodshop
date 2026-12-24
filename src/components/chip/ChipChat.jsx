@@ -127,7 +127,7 @@ export default function ChipChat({ inline = false, pageSlug = null, onChanged = 
       {open && (
         <section aria-label="Chip" className={inline
           ? 'flex h-full min-h-[480px] flex-col overflow-hidden'
-          : 'fixed right-5 bottom-5 z-[60] flex h-[min(600px,80vh)] w-[min(400px,calc(100vw-2.5rem))] flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-2xl'}>
+          : 'fixed right-5 bottom-5 z-[60] flex h-[min(680px,85vh)] w-[min(460px,calc(100vw-2.5rem))] flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-2xl'}>
           <header className="flex items-center justify-between border-b border-gray-200 px-4 py-3">
             <div>
               <p className="font-semibold text-gray-900">Chip</p>
@@ -159,16 +159,24 @@ export default function ChipChat({ inline = false, pageSlug = null, onChanged = 
             ))}
           </div>
 
-          <form onSubmit={send} className="flex gap-2 border-t border-gray-200 p-3">
-            <input
+          <form onSubmit={send} className="flex items-end gap-2 border-t border-gray-200 p-3">
+            <textarea
               ref={inputRef}
               value={input}
               onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => {
+                // Enter sends; Shift+Enter starts a new line, for longer instructions.
+                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                  e.preventDefault()
+                  if (!busy && input.trim()) e.currentTarget.form.requestSubmit()
+                }
+              }}
               disabled={busy}
               maxLength={4000}
+              rows={Math.min(8, Math.max(1, input.split('\n').reduce((n, line) => n + Math.ceil(line.length / 42), 0)))}
               placeholder="Ask Chip for a change"
               aria-label="Message Chip"
-              className="min-w-0 flex-1 rounded-lg border border-gray-300 px-3 py-2 focus:border-royal-blue focus:outline-none"
+              className="min-h-[2.5rem] min-w-0 flex-1 resize-none rounded-lg border border-gray-300 px-3 py-2 focus:border-royal-blue focus:outline-none"
             />
             <button type="submit" disabled={busy || !input.trim()} className="rounded-lg bg-royal-blue px-4 py-2 font-medium text-white disabled:opacity-50">Send</button>
           </form>
