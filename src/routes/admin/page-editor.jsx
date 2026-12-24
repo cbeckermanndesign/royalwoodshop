@@ -276,13 +276,13 @@ export default function PageEditor() {
       </section>
 
       <div className="w-full flex-1">
-          <main className="min-w-0 overflow-hidden rounded-lg border border-gray-200 bg-white">
+          <main className="relative isolate z-0 min-w-0 overflow-hidden rounded-lg border border-gray-200 bg-white">
             {homeView ? <Home content={homeView} /> : <SectionRenderer sections={sections} />}
           </main>
         {drawerOpen && (
           <>
-            <div className="fixed inset-0 z-40 bg-black/20" onClick={() => setDrawerOpen(false)} aria-hidden="true" />
-            <aside aria-label="Edit sections" className="fixed inset-y-0 right-0 z-50 flex w-[min(420px,100vw)] flex-col border-l border-gray-200 bg-white font-sans text-sm shadow-2xl">
+            <div className="fixed inset-0 z-[55] bg-black/20" onClick={() => setDrawerOpen(false)} aria-hidden="true" />
+            <aside aria-label="Edit sections" className="fixed inset-y-0 right-0 z-[55] flex w-[min(420px,100vw)] flex-col border-l border-gray-200 bg-white font-sans text-sm shadow-2xl">
               <header className="flex items-center justify-between border-b border-gray-200 px-4 py-3">
                 <p className="font-semibold text-gray-900">Edit sections</p>
                 <button type="button" onClick={() => setDrawerOpen(false)} aria-label="Close section editor" className="rounded p-1 text-gray-500 hover:bg-gray-100">×</button>

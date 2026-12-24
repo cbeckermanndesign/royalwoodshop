@@ -114,7 +114,7 @@ export default function ChipChat({ inline = false, pageSlug = null, onChanged = 
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="fixed right-5 bottom-5 z-40 rounded-full bg-royal-blue px-5 py-3 font-medium text-white shadow-lg hover:bg-royal-blue-dark"
+          className="fixed right-5 bottom-5 z-[60] rounded-full bg-royal-blue px-5 py-3 font-medium text-white shadow-lg hover:bg-royal-blue-dark"
         >
           Chip
         </button>
@@ -123,7 +123,7 @@ export default function ChipChat({ inline = false, pageSlug = null, onChanged = 
       {open && (
         <section aria-label="Chip" className={inline
           ? 'flex h-full min-h-[480px] flex-col overflow-hidden'
-          : 'fixed right-5 bottom-5 z-40 flex h-[min(600px,80vh)] w-[min(400px,calc(100vw-2.5rem))] flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-2xl'}>
+          : 'fixed right-5 bottom-5 z-[60] flex h-[min(600px,80vh)] w-[min(400px,calc(100vw-2.5rem))] flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-2xl'}>
           <header className="flex items-center justify-between border-b border-gray-200 px-4 py-3">
             <div>
               <p className="font-semibold text-gray-900">Chip</p>
