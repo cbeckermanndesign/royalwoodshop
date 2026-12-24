@@ -118,7 +118,7 @@ export default function ChipChat({ inline = false, pageSlug = null, onChanged = 
           className="fixed right-5 bottom-5 z-[60] rounded-full bg-royal-blue px-5 py-3 font-medium text-white shadow-lg hover:bg-royal-blue-dark"
         >
           <span className="inline-flex items-center gap-2">
-            <img src={chipIcon} alt="" aria-hidden="true" className="h-7 w-7 rounded-full bg-white p-0.5" />
+            <img src={chipIcon} alt="" aria-hidden="true" className="h-7 w-auto" />
             Chip
           </span>
         </button>
