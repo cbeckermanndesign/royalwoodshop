@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useFetcher } from 'react-router'
 import { publicPath } from '../../lib/pages/public-paths'
 import chipIcon from '../../assets/images/chip-icon.png'
+import { IMAGE_LIMITS, IMAGE_TYPES } from '../../lib/chip/attachments.js'
 
 const TOOL_LABELS = {
   list_pages: 'Looking at the pages',
@@ -27,6 +28,9 @@ export default function ChipChat({ inline = false, pageSlug = null, onChanged = 
   const [messages, setMessages] = useState([])
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
+  const [attachments, setAttachments] = useState([])
+  const [attachError, setAttachError] = useState(null)
+  const fileRef = useRef(null)
   const conversationId = useRef(null)
   const inputRef = useRef(null)
   const listRef = useRef(null)
@@ -50,18 +54,43 @@ export default function ChipChat({ inline = false, pageSlug = null, onChanged = 
     e.preventDefault()
     const text = input.trim()
     if (!text || busy) return
+    const images = attachments.map(({ mediaType, data }) => ({ mediaType, data }))
+    const previews = attachments.map((a) => a.url)
     setInput('')
-    sendText(text)
+    setAttachments([])
+    setAttachError(null)
+    sendText(text, images, previews)
   }
 
-  async function sendText(text) {
+  /** Reads chosen screenshots into the attachment list. The server checks them again. */
+  async function addFiles(files) {
+    const room = IMAGE_LIMITS.count - attachments.length
+    const picked = Array.from(files).slice(0, Math.max(0, room))
+    const next = []
+    for (const file of picked) {
+      if (!IMAGE_TYPES.includes(file.type)) { setAttachError('Attach a PNG, JPEG, WebP or GIF screenshot.'); continue }
+      if (file.size > IMAGE_LIMITS.bytesEach) { setAttachError('Each screenshot must be 4 MB or smaller.'); continue }
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(reader.result)
+        reader.onerror = () => reject(reader.error)
+        reader.readAsDataURL(file)
+      })
+      next.push({ id: `${file.name}-${file.size}-${Math.random()}`, mediaType: file.type, data: dataUrl.split(',')[1], url: dataUrl })
+    }
+    if (files.length > room) setAttachError(`Attach at most ${IMAGE_LIMITS.count} screenshots to one message.`)
+    else if (next.length) setAttachError(null)
+    setAttachments((a) => [...a, ...next])
+  }
+
+  async function sendText(text, images = [], previews = []) {
     setBusy(true)
-    setMessages((m) => [...m, { role: 'user', text }, { role: 'assistant', text: '', tools: [], drafts: [], outlines: [] }])
+    setMessages((m) => [...m, { role: 'user', text, previews }, { role: 'assistant', text: '', tools: [], drafts: [], outlines: [] }])
     try {
       const res = await fetch('/admin/chip/message', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: text, conversationId: conversationId.current, pageSlug }),
+        body: JSON.stringify({ message: text, conversationId: conversationId.current, pageSlug, images }),
       })
       if (!res.ok) {
         const body = await res.json().catch(() => ({}))
@@ -143,7 +172,14 @@ export default function ChipChat({ inline = false, pageSlug = null, onChanged = 
             {messages.map((m, i) => (
               <div key={i} className={m.role === 'user' ? 'text-right' : ''}>
                 {m.role === 'user' ? (
-                  <p className="inline-block max-w-[85%] rounded-lg bg-royal-blue px-3 py-2 text-left whitespace-pre-wrap text-white">{m.text}</p>
+                  <div className="inline-block max-w-[85%] text-left">
+                    {m.previews?.length > 0 && (
+                      <div className="mb-1 flex justify-end gap-1">
+                        {m.previews.map((url, k) => <img key={k} src={url} alt="Screenshot sent" className="h-16 w-16 rounded object-cover" />)}
+                      </div>
+                    )}
+                    <p className="rounded-lg bg-royal-blue px-3 py-2 whitespace-pre-wrap text-white">{m.text}</p>
+                  </div>
                 ) : (
                   <div className="space-y-2">
                     {m.tools.map((name, j) => (
@@ -159,7 +195,32 @@ export default function ChipChat({ inline = false, pageSlug = null, onChanged = 
             ))}
           </div>
 
+          {(attachments.length > 0 || attachError) && (
+            <div className="border-t border-gray-200 px-3 pt-3">
+              {attachments.length > 0 && (
+                <ul className="flex flex-wrap gap-2">
+                  {attachments.map((a) => (
+                    <li key={a.id} className="relative">
+                      <img src={a.url} alt="Screenshot to send" className="h-16 w-16 rounded border border-gray-200 object-cover" />
+                      <button type="button" aria-label="Remove screenshot" onClick={() => setAttachments((list) => list.filter((x) => x.id !== a.id))}
+                        className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-gray-700 text-xs text-white">×</button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {attachError && <p role="alert" className="mt-2 text-xs text-red-700">{attachError}</p>}
+            </div>
+          )}
           <form onSubmit={send} className="flex items-end gap-2 border-t border-gray-200 p-3">
+            <input ref={fileRef} type="file" accept={IMAGE_TYPES.join(',')} multiple className="hidden"
+              onChange={(e) => { addFiles(e.target.files); e.target.value = '' }} />
+            <button type="button" aria-label="Attach screenshot" title="Attach screenshots as examples"
+              disabled={busy || attachments.length >= IMAGE_LIMITS.count} onClick={() => fileRef.current?.click()}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-100 disabled:opacity-40">
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48" />
+              </svg>
+            </button>
             <textarea
               ref={inputRef}
               value={input}

@@ -2,6 +2,7 @@ import { requireAdmin } from '../../lib/auth.server'
 import { openConversation, runAdminTurn } from '../../lib/chip/admin-chat.server.js'
 import { chipRateProblem } from '../../lib/chip/rate-limit.server.js'
 import { getPageBySlug } from '../../lib/pages.server.js'
+import { imagesProblem } from '../../lib/chip/attachments.js'
 
 const MAX_MESSAGE = 4000
 
@@ -17,6 +18,10 @@ export async function action({ request }) {
   const body = await request.json().catch(() => null)
   const text = String(body?.message ?? '').trim().slice(0, MAX_MESSAGE)
   if (!text) return Response.json({ error: 'Type a message first.' }, { status: 400 })
+  // Screenshots are checked before anything else: type, count and size.
+  const imageProblem = imagesProblem(body?.images)
+  if (imageProblem) return Response.json({ error: imageProblem }, { status: 400 })
+  const images = Array.isArray(body?.images) ? body.images : []
 
   const limited = await chipRateProblem(user.id)
   if (limited) return Response.json({ error: limited }, { status: 429, headers: { 'Retry-After': '3600' } })
@@ -35,7 +40,7 @@ export async function action({ request }) {
     async start(controller) {
       const emit = (event) => controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`))
       try {
-        await runAdminTurn({ conversation, userId: user.id, userText: text, emit })
+        await runAdminTurn({ conversation, userId: user.id, userText: text, images, emit })
         emit({ type: 'done', conversationId: conversation.id })
       } catch (err) {
         console.error('[chip] turn failed:', err)

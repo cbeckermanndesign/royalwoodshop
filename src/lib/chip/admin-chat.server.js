@@ -90,7 +90,7 @@ async function store(conversationId, role, content) {
  * Runs the turn. `emit` receives events: {type:'text', text}, {type:'tool', name},
  * {type:'stopped', reason}. Resolves when Chip has answered or the step limit is reached.
  */
-export async function runAdminTurn({ conversation, userId, userText, emit }) {
+export async function runAdminTurn({ conversation, userId, userText, images = [], emit }) {
   let system = await loadAdminPrompt()
   if (conversation.pageId) {
     const db = await getDb()
@@ -98,8 +98,15 @@ export async function runAdminTurn({ conversation, userId, userText, emit }) {
     if (page) system += `\n\nStaff are editing the page at /${page.slug}. Changes go to its open draft, and the staff member can see them in the editor.`
   }
   const messages = await loadHistory(conversation.id)
-  const userBlocks = [{ type: 'text', text: userText }]
-  messages.push({ role: 'user', content: userBlocks })
+  // Stored as text only: screenshots are for this turn, and are not kept in the chat history.
+  const note = images.length ? `\n\n[${images.length} screenshot${images.length === 1 ? '' : 's'} attached]` : ''
+  const userBlocks = [{ type: 'text', text: `${userText}${note}` }]
+  // What the model sees this turn: the screenshots, then the message.
+  const modelBlocks = [
+    ...images.map((img) => ({ type: 'image', source: { type: 'base64', media_type: img.mediaType, data: img.data } })),
+    { type: 'text', text: userText },
+  ]
+  messages.push({ role: 'user', content: modelBlocks })
   await store(conversation.id, 'user', userBlocks)
 
   const ctx = { conversationId: conversation.id, userId }

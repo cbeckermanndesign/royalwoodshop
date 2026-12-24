@@ -86,3 +86,24 @@ test('only the Approve route approves an outline', async () => {
   assert.match(src, /eq\(chipOutlines\.userId, user\.id\)/)
   assert.match(src, /eq\(chipOutlines\.status, 'proposed'\)/)
 })
+
+import { imagesProblem, base64Bytes, IMAGE_LIMITS } from '../src/lib/chip/attachments.js'
+
+const tiny = 'iVBORw0KGgo='
+test('attachments: up to 3 PNG/JPEG/WebP/GIF screenshots, 4 MB each', () => {
+  assert.equal(imagesProblem(undefined), null)
+  assert.equal(imagesProblem([]), null)
+  assert.equal(imagesProblem([{ mediaType: 'image/png', data: tiny }]), null)
+  assert.ok(imagesProblem([{ mediaType: 'image/svg+xml', data: tiny }]), 'SVG is refused')
+  assert.ok(imagesProblem([{ mediaType: 'text/html', data: tiny }]), 'HTML is refused')
+  assert.ok(imagesProblem(Array(IMAGE_LIMITS.count + 1).fill({ mediaType: 'image/png', data: tiny })), 'too many is refused')
+  assert.ok(imagesProblem([{ mediaType: 'image/png', data: 'not base64!' }]), 'bad data is refused')
+  assert.ok(imagesProblem('x'), 'not a list is refused')
+})
+
+test('attachments: decoded size is counted, and the 4 MB limit is enforced', () => {
+  assert.equal(base64Bytes('AAAA'), 3)
+  assert.equal(base64Bytes('AA=='), 1)
+  const big = 'A'.repeat(Math.ceil((IMAGE_LIMITS.bytesEach + 10) * 4 / 3))
+  assert.ok(imagesProblem([{ mediaType: 'image/png', data: big }]))
+})
