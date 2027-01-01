@@ -88,7 +88,8 @@ function SpecSheet({ product }) {
         <p className="font-sans text-[11px] text-gray-600">Since 1982 · royalwoodshop.com</p>
       </div>
 
-      <h1 className="mt-5 font-serif text-2xl leading-tight font-bold text-black">{product.name}</h1>
+      {/* A paragraph, not a heading: the visible product name is the page's H1. */}
+      <p className="mt-5 font-serif text-2xl leading-tight font-bold text-black">{product.name}</p>
       {product.productCode && (
         <p className="mt-1 font-sans text-sm tracking-wide text-gray-700">{product.productCode}</p>
       )}

@@ -26,16 +26,18 @@ function SearchIcon() {
   )
 }
 
-function HeroPanelContent({ showLogo = true }) {
+// The panel is rendered twice (mobile and desktop). Only one copy may be the
+// page's H1, so the other passes headingTag="p" and looks identical.
+function HeroPanelContent({ showLogo = true, headingTag: Heading = 'h1' }) {
   return (
     <div className="flex flex-col items-center gap-12 xl:gap-16">
       {showLogo && (
         <img src={logo} alt="The Royal Wood Shop" className="h-auto w-[240px] xl:w-[260px]" />
       )}
       <div className="flex w-full flex-col items-start gap-9">
-        <h1 className="max-w-[640px] font-serif text-3xl leading-[1.5] font-bold text-white xl:text-[36px]">
+        <Heading className="max-w-[640px] font-serif text-3xl leading-[1.5] font-bold text-white xl:text-[36px]">
           Your complete finishing supply partner since 1982
-        </h1>
+        </Heading>
         <a
           href="#about"
           className="group inline-flex w-fit items-center gap-2 rounded-lg border border-white px-4 py-4 font-sans text-base text-white transition-colors hover:bg-white hover:text-royal-blue"
@@ -444,7 +446,7 @@ export default function Hero() {
                 )}
               </div>
             )}
-            <HeroPanelContent />
+            <HeroPanelContent headingTag="p" />
             <SlideIndicators activeIndex={activeIndex} goTo={goTo} className="mt-[120px]" />
           </div>
 

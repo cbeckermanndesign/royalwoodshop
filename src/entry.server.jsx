@@ -18,17 +18,20 @@ export function handleError(error, { request }) {
 export default async function handleRequest(
   request, responseStatusCode, responseHeaders, routerContext,
 ) {
-  // One address per page. WordPress ended every address with a slash, so the
-  // old site's links and Google's index are full of them; the canonical form
-  // has none. (A 404 with a slash is handled by the redirect lookup below,
-  // which ignores it, so an old address still takes a single hop.)
+  // One address per page. The canonical form is lowercase with no trailing
+  // slash. WordPress ended every address with a slash, so the old site's links
+  // and Google's index are full of them. Capitals, from a typed or shared link,
+  // would otherwise serve a second copy of the same page. Both are fixed here
+  // in one 301. (A 404 is handled by the redirect lookup below instead.)
   const { pathname, search } = new URL(request.url)
-  if (responseStatusCode < 400 && pathname.length > 1 && pathname.endsWith('/')
+  if (responseStatusCode < 400 && pathname.length > 1
       && (request.method === 'GET' || request.method === 'HEAD')) {
     // Leading slashes collapsed too, so //example.com/ cannot become a
     // redirect to another site.
-    const location = '/' + pathname.replace(/^\/+|\/+$/g, '') + search
-    return new Response(null, { status: 301, headers: { Location: location } })
+    const canonical = ('/' + pathname.replace(/^\/+|\/+$/g, '')).replace(/[A-Z]/g, (c) => c.toLowerCase())
+    if (canonical !== pathname) {
+      return new Response(null, { status: 301, headers: { Location: canonical + search } })
+    }
   }
 
   // A 404 may be an address from the old WordPress site: send it to the new
