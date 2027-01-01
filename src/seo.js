@@ -51,6 +51,12 @@ export function pageMeta({ title, description, path, image, jsonLd }) {
   return tags
 }
 
+/** The page of results a ?page= query asks for; 1 when absent or invalid. */
+export function pageNumberOf(search) {
+  const n = parseInt(new URLSearchParams(search ?? '').get('page') ?? '', 10)
+  return Number.isFinite(n) && n > 1 ? n : 1
+}
+
 export const truncate = (s, n = 155) => {
   const t = (s || '').replace(/\s+/g, ' ').trim()
   return t.length <= n ? t : `${t.slice(0, n - 1).replace(/[,;:\s]+\S*$/, '')}…`

@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useRouteLoaderData, useSearchParams } f
 import EyeIcon from '../components/EyeIcon'
 import SearchResultsList from '../components/SearchResultsList'
 import { searchScore } from '../lib/product-search-match'
+import { pageNumberOf } from '../seo'
 
 // The Advanced search link and its fields are hidden. Set to true to show them again.
 const SHOW_ADVANCED_SEARCH = false
@@ -172,6 +173,31 @@ function Highlight({ text, query }) {
       <mark className="rounded-sm bg-yellow-200 px-0 text-inherit not-italic">{s.slice(idx, idx + q.length)}</mark>
       {s.slice(idx + q.length)}
     </>
+  )
+}
+
+/** Numbered links to each page of results. Real anchors, so a crawler that does
+ *  not scroll can follow them; the infinite scroll above is unchanged. */
+function Pager({ total, current }) {
+  const { pathname, search } = useLocation()
+  if (total <= 1) return null
+  const to = (n) => {
+    const sp = new URLSearchParams(search)
+    if (n > 1) sp.set('page', String(n)); else sp.delete('page')
+    const qs = sp.toString()
+    return qs ? `${pathname}?${qs}` : pathname
+  }
+  const link = 'rounded-md px-3 py-2 text-gray-500 transition-colors hover:text-royal-blue'
+  return (
+    <nav aria-label="Pages of products" className="flex flex-wrap items-center justify-center gap-1 font-sans text-sm">
+      {current > 1 && <Link to={to(current - 1)} rel="prev" className={link}>Previous</Link>}
+      {Array.from({ length: total }, (_, i) => i + 1).map((n) => (
+        n === current
+          ? <span key={n} aria-current="page" className="rounded-md px-3 py-2 font-semibold text-royal-blue">{n}</span>
+          : <Link key={n} to={to(n)} className={link}>{n}</Link>
+      ))}
+      {current < total && <Link to={to(current + 1)} rel="next" className={link}>Next</Link>}
+    </nav>
   )
 }
 
@@ -434,7 +460,7 @@ export default function Catalogue({ initialCategory = null, products = null, dbC
   const [expandedCats, setExpandedCats] = useState(new Set())
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const [filterOpen, setFilterOpen] = useState(false)
-  const [page, setPage] = useState(1)
+  const [page, setPage] = useState(() => pageNumberOf(searchParams.toString()))
   const [view, setView] = useState('grid')
   // Most popular first by default; "Product code" is the old alphanumeric order.
   const [sortOrder, setSortOrder] = useState(() => (searchParams.get('sort') === 'code' ? 'code' : 'popular'))
@@ -493,6 +519,14 @@ export default function Catalogue({ initialCategory = null, products = null, dbC
     )
     setPage(1)
   }, [categoryParam, subParam, initialCategory, catalogueCategoryOrder, savedKey])
+
+  // ?page=N is the address of one page of results, so the URL sets the page on
+  // load and when a pager link is followed. Declared after the effect above,
+  // which resets the page to 1 on mount, so this one wins.
+  const pageParam = searchParams.get('page')
+  useEffect(() => {
+    setPage(pageNumberOf(searchParams.toString()))
+  }, [pageParam])
 
   function rememberSubs(next) {
     try { sessionStorage.setItem(savedKey, JSON.stringify([...next])) } catch {}
@@ -1150,6 +1184,7 @@ export default function Catalogue({ initialCategory = null, products = null, dbC
 
             <div ref={sentinelRef} aria-hidden="true" />
             {hasMore && grouped.length > 0 && <LoadingSpinner />}
+            {grouped.length > 0 && <Pager total={Math.ceil(sorted.length / pageSize)} current={pageNumberOf(searchParams.toString())} />}
           </div>
         </div>
       </div>
