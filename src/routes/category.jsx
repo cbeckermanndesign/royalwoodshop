@@ -2,7 +2,7 @@ import { useLoaderData } from 'react-router'
 import Catalogue from '../pages/Catalogue'
 import { catalogueProducts, catsOf } from '../data/catalogue'
 import { CATEGORY_SLUGS } from '../data/catalogue'
-import { pageMeta, truncate } from '../seo'
+import { BASE, pageMeta, truncate } from '../seo'
 import { hidePrices } from '../lib/web-prices'
 
 const NAMES = Object.fromEntries(Object.entries(CATEGORY_SLUGS).map(([n, s]) => [s, n]))
@@ -75,10 +75,30 @@ export const meta = ({ data }) => {
   // this category's products rather than quoting the total on every page.
   const count = data.products.filter((p) => catsOf(p).includes(data.name)).length
   const lead = BLURB[data.category] ?? `${data.name} from The Royal Wood Shop.`
+  const url = `${BASE}/products/${data.category}`
   return pageMeta({
     title: `${data.name} | Toronto & GTA`,
     description: truncate(count ? `${lead} ${count} products available across the GTA.` : `${lead} Delivered across the GTA.`),
     path: `/products/${data.category}`,
+    // Same pattern as the product page: the category and its place in the
+    // breadcrumb trail, using only the name and address already on the page.
+    jsonLd: [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'CollectionPage',
+        name: data.name,
+        url,
+        description: lead,
+      },
+      {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Products', item: `${BASE}/products` },
+          { '@type': 'ListItem', position: 2, name: data.name, item: url },
+        ],
+      },
+    ],
   })
 }
 
