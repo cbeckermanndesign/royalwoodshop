@@ -7,10 +7,13 @@
  * with no real match; anything that could have a new page is a redirect.
  */
 export const GONE_PATTERNS = [
-  // Old spam and coupon pages: .asp and .aspx addresses on a site that has none.
-  /\.aspx?$/,
-  // WordPress date archives, such as /2019/09/16/.
-  /^\/\d{4}\/\d{2}\/\d{2}$/,
+  // Old spam and coupon pages: .asp and .aspx addresses on a site that has none,
+  // including ones with stray words after the extension, such as .aspxair.
+  /\.aspx?/,
+  // WordPress date archives, by day or by month, such as /2019/09/16/ or /2019/10/.
+  /^\/\d{4}\/\d{2}(\/\d{2})?$/,
+  // The literal placeholder address /*.
+  /^\/\*$/,
   // Files that lived under WordPress's wp-content folder.
   /^\/wp-content\//,
   // WordPress scripts and author pages.
