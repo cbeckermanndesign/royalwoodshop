@@ -2,7 +2,7 @@ import { useLoaderData } from 'react-router'
 import Catalogue from '../pages/Catalogue'
 import { catalogueProducts, catsOf } from '../data/catalogue'
 import { CATEGORY_SLUGS } from '../data/catalogue'
-import { BASE, pageMeta, truncate } from '../seo'
+import { BASE, pageMeta, pageNumberOf, truncate } from '../seo'
 import { hidePrices } from '../lib/web-prices'
 
 const NAMES = Object.fromEntries(Object.entries(CATEGORY_SLUGS).map(([n, s]) => [s, n]))
@@ -69,17 +69,19 @@ async function categoryData(params) {
   return { category: params.category, name, products, dbCategories }
 }
 
-export const meta = ({ data }) => {
+export const meta = ({ data, location }) => {
   if (!data) return pageMeta({ title: 'Not found', description: '', path: '/products' })
+  // Pages 2 and later are their own addresses (?page=N), each with its own canonical.
+  const page = pageNumberOf(location?.search)
   // The loader returns the whole catalogue (the page filters it), so count
   // this category's products rather than quoting the total on every page.
   const count = data.products.filter((p) => catsOf(p).includes(data.name)).length
   const lead = BLURB[data.category] ?? `${data.name} from The Royal Wood Shop.`
   const url = `${BASE}/products/${data.category}`
   return pageMeta({
-    title: `${data.name} | Toronto & GTA`,
+    title: `${data.name}${page > 1 ? `, page ${page}` : ''} | Toronto & GTA`,
     description: truncate(count ? `${lead} ${count} products available across the GTA.` : `${lead} Delivered across the GTA.`),
-    path: `/products/${data.category}`,
+    path: `/products/${data.category}${page > 1 ? `?page=${page}` : ''}`,
     // Same pattern as the product page: the category and its place in the
     // breadcrumb trail, using only the name and address already on the page.
     jsonLd: [

@@ -1,7 +1,7 @@
 import { useLoaderData } from 'react-router'
 import Catalogue from '../pages/Catalogue'
 import { CATEGORY_SLUGS, catalogueProducts } from '../data/catalogue'
-import { pageMeta } from '../seo'
+import { pageMeta, pageNumberOf } from '../seo'
 import { hidePrices } from '../lib/web-prices'
 
 export async function loader() {
@@ -38,10 +38,13 @@ export const meta = ({ location }) => {
   // Several categories, or none, stay on the full catalogue.
   const wanted = new URLSearchParams(location?.search ?? '').get('category')?.split(',').filter(Boolean) ?? []
   const known = wanted.length === 1 && Object.values(CATEGORY_SLUGS).includes(wanted[0])
+  // Each page of results has its own address and canonical (?page=N).
+  const page = pageNumberOf(location?.search)
+  const base = known ? `/products/${wanted[0]}` : '/products'
   return pageMeta({
-    title: 'Trim, Mouldings & Interior Doors Catalogue',
+    title: page > 1 ? `Trim, Mouldings & Interior Doors Catalogue, page ${page}` : 'Trim, Mouldings & Interior Doors Catalogue',
     description: 'Browse over 500 in-stock trim profiles, mouldings and interior doors. Filter by availability, wood species, profile type and width. Delivery throughout Toronto, the GTA and York Region.',
-    path: known ? `/products/${wanted[0]}` : '/products',
+    path: page > 1 ? `${base}?page=${page}` : base,
   })
 }
 

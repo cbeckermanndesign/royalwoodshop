@@ -399,9 +399,9 @@ export default function ProductDetail({ product: productProp = null, related: re
       {/* Breadcrumb */}
       <div className="border-b border-gray-200 bg-white">
         <div className="mx-auto flex max-w-[1280px] items-center gap-2 px-6 py-3 font-sans text-xs text-gray-400 lg:px-8">
-          <Link to="/" className="transition-colors hover:text-royal-blue">Home</Link>
+          <Link to="/products" className="transition-colors hover:text-royal-blue">Products</Link>
           <ChevronRight />
-          <Link to="/products" className="transition-colors hover:text-royal-blue">Catalogue</Link>
+          <Link to={`/products/${product.categorySlug}`} className="transition-colors hover:text-royal-blue">{product.category}</Link>
           <ChevronRight />
           <span className="text-tundora">{product.name}</span>
         </div>
