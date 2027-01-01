@@ -21,6 +21,12 @@ export const GONE_PATTERNS = [
   /^\/author\//,
   // Paged WordPress category lists, such as /upcp-product-category/x/page/4.
   /\/page\/\d+$/,
+  // WordPress admin addresses, feeds, and tag and category archives. None of
+  // these has a page on the new site; real redirects are checked first.
+  /^\/wp-admin(\/|$)/,
+  /\/feed$/,
+  /^\/tag\//,
+  /^\/category\//,
 ]
 
 /** True if an old address has no new page and should answer 410. */
