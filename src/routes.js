@@ -81,6 +81,7 @@ export default [
 
   route('sitemap.xml', 'routes/sitemap.js'),
   route('robots.txt', 'routes/robots.js'),
+  route('llms.txt', 'routes/llms.js'),
 
   // Articles keep the addresses WordPress used — royalwoodshop.com/what-is-
   // wainscoting — because they are the best-ranking pages on the site.

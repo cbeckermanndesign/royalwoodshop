@@ -116,7 +116,7 @@ export async function renderSpecSheet(product) {
   // Footer, pinned to the bottom of the page. Measured rather than assumed:
   // a long product address wraps, and a wrapped line past the bottom margin
   // makes pdfkit start a second page.
-  const address = '18237 Woodbine Ave, East Gwillimbury, ON L0G 1V0 · 905-727-1387 · info@royalwoodshop.com'
+  const address = '18237 Woodbine Ave, Sharon, ON L0G 1V0 · 905-727-1387 · info@royalwoodshop.com'
   const fine = `royalwoodshop.com/products/${product.categorySlug}/${product.slug} · Sizes and availability subject to change; confirm at time of order.`
   doc.font('Helvetica').fontSize(8)
   const addressH = doc.heightOfString(address, { width })

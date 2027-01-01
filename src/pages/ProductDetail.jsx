@@ -88,7 +88,8 @@ function SpecSheet({ product }) {
         <p className="font-sans text-[11px] text-gray-600">Since 1982 · royalwoodshop.com</p>
       </div>
 
-      <h1 className="mt-5 font-serif text-2xl leading-tight font-bold text-black">{product.name}</h1>
+      {/* A paragraph, not a heading: the visible product name is the page's H1. */}
+      <p className="mt-5 font-serif text-2xl leading-tight font-bold text-black">{product.name}</p>
       {product.productCode && (
         <p className="mt-1 font-sans text-sm tracking-wide text-gray-700">{product.productCode}</p>
       )}
@@ -129,7 +130,7 @@ function SpecSheet({ product }) {
 
       <div className="mt-6 border-t border-gray-400 pt-3">
         <p className="font-sans text-[10px] text-gray-700">
-          18237 Woodbine Ave, East Gwillimbury, ON L0G 1V0 · 905-727-1387 · info@royalwoodshop.com
+          18237 Woodbine Ave, Sharon, ON L0G 1V0 · 905-727-1387 · info@royalwoodshop.com
         </p>
         <p className="font-sans text-[10px] text-gray-500">
           royalwoodshop.com/products/{product.categorySlug}/{product.slug} · Sizes and availability

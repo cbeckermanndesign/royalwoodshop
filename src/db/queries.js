@@ -47,6 +47,7 @@ export async function getAllProducts(db) {
       slug: products.slug,
       productCode: products.productCode,
       name: products.name,
+      updatedAt: products.updatedAt,
       description: products.description,
       sizeDisplay: products.sizeDisplay,
       thicknessIn: products.thicknessIn,
