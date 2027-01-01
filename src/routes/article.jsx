@@ -4,16 +4,27 @@ import { pageMeta, truncate, BASE, SITE } from '../seo'
 import { cleanWpContent } from '../lib/wpContent'
 
 export async function loader({ request, params }) {
-  let post = getPost(params.slug)
-  if (!post) {
-    // Not in the built snapshot yet: a post published since the last build, or a draft. The
-    // database is the source, so a published post shows at once; a draft only to a signed-in admin.
+  // The database decides when it is reachable: a post unpublished there must
+  // not keep being served from the built snapshot, and a deleted one is a 404.
+  // The snapshot is used only when there is no database at all.
+  let post
+  let row
+  let databaseReachable = true
+  try {
     const { getPostBySlug } = await import('../lib/posts.server.js')
-    const row = await getPostBySlug(params.slug)
-    if (row) {
+    row = await getPostBySlug(params.slug)
+  } catch {
+    databaseReachable = false
+  }
+  if (databaseReachable) {
+    post = row ?? null
+    // A draft shows only to a signed-in admin.
+    if (post && post.status !== 'published') {
       const { getUser } = await import('../lib/auth.server.js')
-      if (row.status === 'published' || (await getUser(request))) post = row
+      if (!(await getUser(request))) post = null
     }
+  } else {
+    post = getPost(params.slug)
   }
   if (!post) throw new Response('Not found', { status: 404 })
   return { post, preview: Boolean(post.status && post.status !== 'published') }
