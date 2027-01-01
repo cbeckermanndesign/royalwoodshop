@@ -4,6 +4,7 @@ import { sql } from 'drizzle-orm'
 import { getDb } from './db.server.js'
 import { redirects, notFoundLog } from '../db/schema.js'
 import { legacyRedirects, redirectKey } from './redirect-rules.js'
+import { isGone } from './gone-rules.js'
 
 /**
  * Old addresses, answered.
@@ -74,7 +75,12 @@ export async function redirectFor(request) {
   if (request.method !== 'GET' && request.method !== 'HEAD') return null
   const url = new URL(request.url)
   const known = await load()
-  const rule = known.rules.get(redirectKey(url.pathname))
+  const key = redirectKey(url.pathname)
+  // WordPress also wrote a product's own address with a second product segment
+  // in it: /upcp_product/<product>/product/<other>/. The visitor was on the
+  // first product, so it goes where that product's address goes.
+  const nested = key.match(/^\/upcp_product\/([^/]+)\/product\//)
+  const rule = known.rules.get(key) ?? (nested ? known.rules.get(`/upcp_product/${nested[1]}`) : undefined)
   if (!rule) return null
 
   const to = landing(rule.to, known)
@@ -86,6 +92,36 @@ export async function redirectFor(request) {
     status: [301, 302, 307, 308].includes(rule.status) ? rule.status : 301,
     headers: { Location: external ? to : to + url.search, 'Cache-Control': 'public, max-age=3600' },
   })
+}
+
+/** A 410 for an old address that has no new page and never will, or null. */
+export function goneFor(request) {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return null
+  if (!isGone(redirectKey(new URL(request.url).pathname))) return null
+  return new Response('Gone. This page was removed from The Royal Wood Shop website.', {
+    status: 410,
+    headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Robots-Tag': 'noindex' },
+  })
+}
+
+/** An article's address with a trailing slash (its address has none): the
+ *  article, as a 301. Null for anything else. */
+export async function articleSlashFor(request) {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return null
+  const { pathname, search } = new URL(request.url)
+  if (pathname.length <= 1 || !pathname.endsWith('/')) return null
+  const slug = pathname.replace(/\/+$/, '').slice(1)
+  if (!slug || slug.includes('/')) return null
+  try {
+    const { getPostBySlug } = await import('./posts.server.js')
+    const post = await getPostBySlug(slug)
+    if (post?.status === 'published') {
+      return new Response(null, { status: 301, headers: { Location: `/${slug}${search}` } })
+    }
+  } catch {
+    // No database: nothing to check, so the 404 stands.
+  }
+  return null
 }
 
 /** Counts a followed redirect on its row, adding the row if the rule came

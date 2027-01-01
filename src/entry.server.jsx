@@ -51,9 +51,12 @@ export default async function handleRequest(
   // A 404 may be an address from the old WordPress site: send it to the new
   // one, or record it so the gap in the redirect map shows up.
   if (responseStatusCode === 404) {
-    const { redirectFor, recordNotFound } = await import('./lib/redirects.server.js')
-    const moved = await redirectFor(request)
+    const { redirectFor, articleSlashFor, goneFor, recordNotFound } = await import('./lib/redirects.server.js')
+    const moved = (await redirectFor(request)) ?? (await articleSlashFor(request))
     if (moved) return moved
+    // Old addresses with no new page answer 410, so search engines drop them.
+    const gone = goneFor(request)
+    if (gone) return gone
     recordNotFound(request)
   }
   return render(request, responseStatusCode, responseHeaders, routerContext)

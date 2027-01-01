@@ -1,0 +1,26 @@
+/**
+ * Old addresses that have no new page and never will. They answer 410 Gone,
+ * so search engines drop them instead of retrying a 404 for years.
+ *
+ * Each pattern is matched against the decoded, lower-case path with no
+ * trailing slash (see redirectKey). Add a pattern only for an address family
+ * with no real match; anything that could have a new page is a redirect.
+ */
+export const GONE_PATTERNS = [
+  // Old spam and coupon pages: an .asp address on a site that has none.
+  /\.asp$/,
+  // WordPress date archives, such as /2019/09/16/.
+  /^\/\d{4}\/\d{2}\/\d{2}$/,
+  // Files that lived under WordPress's wp-content folder.
+  /^\/wp-content\//,
+  // WordPress scripts and author pages.
+  /^\/wp-[^/]+\.php$/,
+  /^\/author\//,
+  // Paged WordPress category lists, such as /upcp-product-category/x/page/4.
+  /\/page\/\d+$/,
+]
+
+/** True if an old address has no new page and should answer 410. */
+export function isGone(key) {
+  return GONE_PATTERNS.some((p) => p.test(key))
+}
