@@ -7,10 +7,13 @@
  * with no real match; anything that could have a new page is a redirect.
  */
 export const GONE_PATTERNS = [
-  // Old spam and coupon pages: an .asp address on a site that has none.
-  /\.asp$/,
-  // WordPress date archives, such as /2019/09/16/.
-  /^\/\d{4}\/\d{2}\/\d{2}$/,
+  // Old spam and coupon pages: .asp and .aspx addresses on a site that has none,
+  // including ones with stray words after the extension, such as .aspxair.
+  /\.aspx?/,
+  // WordPress date archives, by day or by month, such as /2019/09/16/ or /2019/10/.
+  /^\/\d{4}\/\d{2}(\/\d{2})?$/,
+  // The literal placeholder address /*.
+  /^\/\*$/,
   // Files that lived under WordPress's wp-content folder.
   /^\/wp-content\//,
   // WordPress scripts and author pages.
@@ -18,6 +21,12 @@ export const GONE_PATTERNS = [
   /^\/author\//,
   // Paged WordPress category lists, such as /upcp-product-category/x/page/4.
   /\/page\/\d+$/,
+  // WordPress admin addresses, feeds, and tag and category archives. None of
+  // these has a page on the new site; real redirects are checked first.
+  /^\/wp-admin(\/|$)/,
+  /\/feed$/,
+  /^\/tag\//,
+  /^\/category\//,
 ]
 
 /** True if an old address has no new page and should answer 410. */
