@@ -20,6 +20,8 @@ export const PAGE_REDIRECTS = [
   ['/staircase-parts-accessories', '/products/stair-railing'],
   ['/products-new', '/products'],
   ['/upcp_product', '/products'],
+  // The old name of the flat stock lumber category.
+  ['/products/dimensional-lumber', '/products/flat-stock-lumber'],
 ]
 
 /** The form an address is matched in: decoded, lower case, no trailing
