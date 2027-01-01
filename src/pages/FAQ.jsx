@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 
-const faqs = [
+export const faqs = [
   {
     question: 'Should I use wood or MDF for painted trim?',
     answer:

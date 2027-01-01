@@ -1,6 +1,6 @@
 import { useLoaderData } from 'react-router'
 import Catalogue from '../pages/Catalogue'
-import { catalogueProducts } from '../data/catalogue'
+import { CATEGORY_SLUGS, catalogueProducts } from '../data/catalogue'
 import { pageMeta } from '../seo'
 import { hidePrices } from '../lib/web-prices'
 
@@ -32,11 +32,18 @@ async function catalogueData() {
   return { products: catalogueProducts, dbCategories: [] }
 }
 
-export const meta = () => pageMeta({
-  title: 'Trim, Mouldings & Interior Doors Catalogue',
-  description: 'Browse over 500 in-stock trim profiles, mouldings and interior doors. Filter by availability, wood species, profile type and width. Delivery throughout Toronto, the GTA and York Region.',
-  path: '/products',
-})
+export const meta = ({ location }) => {
+  // A catalogue view filtered to one category (/products?category=trim-mouldings)
+  // is that category's page, so its canonical address is the category.
+  // Several categories, or none, stay on the full catalogue.
+  const wanted = new URLSearchParams(location?.search ?? '').get('category')?.split(',').filter(Boolean) ?? []
+  const known = wanted.length === 1 && Object.values(CATEGORY_SLUGS).includes(wanted[0])
+  return pageMeta({
+    title: 'Trim, Mouldings & Interior Doors Catalogue',
+    description: 'Browse over 500 in-stock trim profiles, mouldings and interior doors. Filter by availability, wood species, profile type and width. Delivery throughout Toronto, the GTA and York Region.',
+    path: known ? `/products/${wanted[0]}` : '/products',
+  })
+}
 
 export default function Route() {
   const { products, dbCategories = [] } = useLoaderData()

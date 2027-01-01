@@ -1,10 +1,11 @@
 import Page from '../pages/Contact'
-import { pageMeta } from '../seo'
+import { pageMeta, localBusinessJsonLd } from '../seo'
 
 export const meta = () => pageMeta({
   title: 'Contact Us',
-  description: 'Visit our East Gwillimbury showroom, or get in touch about trim, doors and custom millwork for your project. Delivery throughout the GTA and York Region.',
+  description: 'Visit our Sharon showroom, or get in touch about trim, doors and custom millwork for your project. Delivery throughout the GTA and York Region.',
   path: '/contact',
+  jsonLd: localBusinessJsonLd(),
 })
 
 export async function action({ request }) {

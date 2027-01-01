@@ -23,7 +23,7 @@ export default function ShowroomBanner() {
       <img
         ref={imgRef}
         src={showroomImg}
-        alt="The Royal Wood Shop showroom in East Gwillimbury"
+        alt="The Royal Wood Shop showroom in Sharon"
         className="absolute inset-x-0 w-full object-cover"
         style={{ top: '-15%', height: '130%' }}
       />
@@ -32,7 +32,7 @@ export default function ShowroomBanner() {
       <div className="relative mx-auto flex max-w-[783px] flex-col items-center gap-10 px-6 text-center">
         <div className="flex flex-col gap-5">
           <h2 className="font-serif text-3xl font-bold text-white lg:text-[36px]">
-            Visit Our Showroom in East Gwillimbury
+            Visit Our Showroom in Sharon
           </h2>
           <p className="font-sans text-xl font-medium text-white">
             Visit our GTA/York Region showroom, where you&rsquo;ll find over one million feet
