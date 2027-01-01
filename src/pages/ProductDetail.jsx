@@ -129,7 +129,7 @@ function SpecSheet({ product }) {
 
       <div className="mt-6 border-t border-gray-400 pt-3">
         <p className="font-sans text-[10px] text-gray-700">
-          18237 Woodbine Ave, East Gwillimbury, ON L0G 1V0 · 905-727-1387 · info@royalwoodshop.com
+          18237 Woodbine Ave, Sharon, ON L0G 1V0 · 905-727-1387 · info@royalwoodshop.com
         </p>
         <p className="font-sans text-[10px] text-gray-500">
           royalwoodshop.com/products/{product.categorySlug}/{product.slug} · Sizes and availability

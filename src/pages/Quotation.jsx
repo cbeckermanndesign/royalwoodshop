@@ -231,7 +231,7 @@ export default function Quotation() {
         <div className="mb-8 grid grid-cols-2 gap-6">
           {[
             { label: 'FROM', lines: ['Christian Beckermann', '18 Saxon Rd.', 'Barrie, ON L4M 7G9', 'GST/HST# 741325559 RT0001'] },
-            { label: 'TO', lines: ['The Royal Wood Shop Ltd', 'Attn: Brad Gerrits', '18237 Woodbine Ave', 'East Gwillimbury, ON L0G 1V0'] },
+            { label: 'TO', lines: ['The Royal Wood Shop Ltd', 'Attn: Brad Gerrits', '18237 Woodbine Ave', 'Sharon, ON L0G 1V0'] },
           ].map(({ label, lines }) => (
             <div key={label} className="rounded-xl border border-gray-200 bg-white px-5 py-4">
               <p className="mb-2 font-sans text-xs font-bold tracking-widest text-gray-400 uppercase">{label}</p>

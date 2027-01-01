@@ -67,3 +67,30 @@ export const productSeoTitle = ({ name = '', productCode = '' }) =>
 export const productSeoDescription = ({ name = '', description = '', size = '', species = [] }) =>
   truncate(description)
   || truncate(`${name}. ${size ? `Size ${size}. ` : ''}${species.length ? `Available in ${species.join(', ')}. ` : ''}From The Royal Wood Shop, Toronto and the GTA.`)
+
+/** The business facts every page that describes the shop uses. One place, so
+ *  the home page and contact page cannot disagree with each other. */
+export const BUSINESS = {
+  name: SITE,
+  telephone: '+1-905-727-1387',
+  email: 'info@royalwoodshop.com',
+  foundingDate: '1982',
+  address: {
+    '@type': 'PostalAddress',
+    streetAddress: '18237 Woodbine Ave',
+    addressLocality: 'Sharon',
+    addressRegion: 'ON',
+    postalCode: 'L0G 1V0',
+    addressCountry: 'CA',
+  },
+  openingHours: ['Mo-Fr 07:00-17:30', 'Sa 09:00-16:00'],
+  areaServed: ['Toronto', 'Greater Toronto Area', 'York Region'].map((name) => ({ '@type': 'Place', name })),
+}
+
+/** LocalBusiness markup for a page. The business URL is the site root. */
+export const localBusinessJsonLd = () => ({
+  '@context': 'https://schema.org',
+  '@type': 'LocalBusiness',
+  url: BASE,
+  ...BUSINESS,
+})
