@@ -3,6 +3,7 @@ import { createReadableStreamFromReadable } from '@react-router/node'
 import { renderToPipeableStream } from 'react-dom/server'
 import { ServerRouter, isRouteErrorResponse } from 'react-router'
 import { isbot } from 'isbot'
+import { BASE, INDEXING_ENABLED } from './seo'
 
 const ABORT_DELAY = 10_000
 
@@ -23,14 +24,27 @@ export default async function handleRequest(
   // and Google's index are full of them. Capitals, from a typed or shared link,
   // would otherwise serve a second copy of the same page. Both are fixed here
   // in one 301. (A 404 is handled by the redirect lookup below instead.)
-  const { pathname, search } = new URL(request.url)
-  if (responseStatusCode < 400 && pathname.length > 1
-      && (request.method === 'GET' || request.method === 'HEAD')) {
+  const url = new URL(request.url)
+  const { pathname, search } = url
+  if (responseStatusCode < 400 && (request.method === 'GET' || request.method === 'HEAD')) {
     // Leading slashes collapsed too, so //example.com/ cannot become a
     // redirect to another site.
-    const canonical = ('/' + pathname.replace(/^\/+|\/+$/g, '')).replace(/[A-Z]/g, (c) => c.toLowerCase())
-    if (canonical !== pathname) {
-      return new Response(null, { status: 301, headers: { Location: canonical + search } })
+    const canonicalPath = ('/' + pathname.replace(/^\/+|\/+$/g, '')).replace(/[A-Z]/g, (c) => c.toLowerCase())
+    // On the live site, the bare domain and plain http go to https://www in
+    // the same single hop as the path fix. Behind the host's proxy the
+    // protocol arrives in x-forwarded-proto. Other hosts (the Railway address)
+    // are left alone, and nothing changes when indexing is off.
+    if (INDEXING_ENABLED) {
+      const host = request.headers.get('host') || url.host
+      const proto = request.headers.get('x-forwarded-proto') || url.protocol.slice(0, -1)
+      const bareDomain = host === 'royalwoodshop.com'
+      if (bareDomain || proto !== 'https') {
+        const target = bareDomain ? new URL(BASE).host : host
+        return new Response(null, { status: 301, headers: { Location: `https://${target}${canonicalPath}${search}` } })
+      }
+    }
+    if (canonicalPath !== pathname) {
+      return new Response(null, { status: 301, headers: { Location: canonicalPath + search } })
     }
   }
 
